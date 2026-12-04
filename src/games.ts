@@ -12,6 +12,7 @@ import LightsOut from "./pages/LightsOut.js";
 import Sudoku from "./pages/Sudoku.js";
 import Nonogram from "./pages/Nonogram.js";
 import Fifteen from "./pages/Fifteen.js";
+import Game2048 from "./pages/Game2048.js";
 
 export interface GameEntry {
   id: string;
@@ -83,5 +84,12 @@ export const GAMES: GameEntry[] = [
     description: "タイルをスライドさせて、数字を順番に並べる",
     path: "/fifteen",
     component: Fifteen,
+  },
+  {
+    id: "g2048",
+    title: "2048",
+    description: "タイルを滑らせて同じ数字を重ね、2048を目指す",
+    path: "/2048",
+    component: Game2048,
   },
 ];
