@@ -456,3 +456,17 @@
   border: 1px dashed var(--line);
   cursor: default;
 }
+
+/* ==========================================================
+   2048（タイルの見た目は styles.css の .tile とパレット変数を共用）
+   ========================================================== */
+.g2048-board {
+  display: grid;
+  gap: var(--gap);
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
