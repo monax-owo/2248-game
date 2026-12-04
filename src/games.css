@@ -1860,3 +1860,22 @@ button.kl-slot { cursor: pointer; padding: 0; }
 }
 .py-blank { flex: 0 0 46px; display: block; aspect-ratio: 5 / 7; }
 .py-covered { filter: brightness(0.78); }
+
+/* ==========================================================
+   ゴルフソリティア
+   ========================================================== */
+.gf-board {
+  --sol-red: #c8404f;
+  max-width: 600px;
+  margin: 0 auto;
+}
+:root[data-theme="neon"] .gf-board { --sol-red: #ff7d8a; }
+.gf-piles {
+  display: flex;
+  gap: var(--space-10);
+  align-items: flex-start;
+  margin-bottom: var(--space-10);
+}
+.gf-piles .kl-pilebtn, .gf-waste { flex: 0 0 54px; }
+.gf-note { color: var(--ink-soft); font-size: var(--fs-sm); align-self: center; }
+.gf-board .kl-cardbtn + .kl-cardbtn { margin-top: -68%; }

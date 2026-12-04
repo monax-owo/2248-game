@@ -40,6 +40,7 @@ import RushHour from "./pages/RushHour.js";
 import Tangram from "./pages/Tangram.js";
 import Blackjack from "./pages/Blackjack.js";
 import Pyramid from "./pages/Pyramid.js";
+import Golf from "./pages/Golf.js";
 
 export interface GameEntry {
   id: string;
@@ -307,5 +308,12 @@ export const GAMES: GameEntry[] = [
     description: "合計13のペアを取り除いて、ピラミッドを全部崩すソリティア",
     path: "/pyramid",
     component: Pyramid,
+  },
+  {
+    id: "golf",
+    title: "ゴルフ",
+    description: "場札を ±1 のランクで捨て札に重ねていくソリティア",
+    path: "/golf",
+    component: Golf,
   },
 ];
