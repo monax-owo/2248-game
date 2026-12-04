@@ -26,6 +26,7 @@ import SameGame from "./pages/SameGame.js";
 import PegSolitaire from "./pages/PegSolitaire.js";
 import IceSlide from "./pages/IceSlide.js";
 import WhackAMole from "./pages/WhackAMole.js";
+import Typing from "./pages/Typing.js";
 
 export interface GameEntry {
   id: string;
@@ -195,5 +196,12 @@ export const GAMES: GameEntry[] = [
     description: "顔を出したモグラを引っ込む前に叩く反射ゲーム",
     path: "/whackamole",
     component: WhackAMole,
+  },
+  {
+    id: "typing",
+    title: "ローマ字タイピング",
+    description: "表示された単語をローマ字で打つ、速さと正確さの勝負",
+    path: "/typing",
+    component: Typing,
   },
 ];
