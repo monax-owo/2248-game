@@ -1292,3 +1292,82 @@
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
 }
+
+/* ==========================================================
+   ワードル
+   ========================================================== */
+.wd-message {
+  color: var(--accent);
+  font-weight: 700;
+  margin: var(--space-6) 0;
+}
+.wd-board {
+  --wd-correct: #4c9a52;
+  --wd-present: #c9a227;
+  --wd-absent: #8a8f98;
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  max-width: 330px;
+  margin: 0 auto;
+}
+.wd-cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.wd-cell .wd-char {
+  font-family: var(--font-num);
+  font-weight: 900;
+  font-size: 22px;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+.wd-cell .wd-mark {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--surface);
+}
+.wd-cell.is-correct { background: var(--wd-correct); border-color: var(--wd-correct); }
+.wd-cell.is-present { background: var(--wd-present); border-color: var(--wd-present); }
+.wd-cell.is-absent { background: var(--wd-absent); border-color: var(--wd-absent); }
+.wd-cell.is-correct .wd-char,
+.wd-cell.is-present .wd-char,
+.wd-cell.is-absent .wd-char { color: var(--surface); }
+.wd-keyboard {
+  margin-top: var(--space-12);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wd-krow { display: flex; gap: 5px; justify-content: center; }
+.wd-key {
+  flex: 1;
+  max-width: 42px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--font-num);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  text-transform: uppercase;
+}
+.wd-key.wide { max-width: 64px; font-size: 13px; }
+.wd-key.is-correct { background: var(--wd-correct, #4c9a52); color: #fff; }
+.wd-key.is-present { background: var(--wd-present, #c9a227); color: #fff; }
+.wd-key.is-absent { background: var(--wd-absent, #8a8f98); color: #fff; opacity: 0.65; }
+.wd-keyboard { --wd-correct: #4c9a52; --wd-present: #c9a227; --wd-absent: #8a8f98; }
