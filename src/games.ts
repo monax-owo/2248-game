@@ -7,6 +7,7 @@ import Game2248 from "./pages/Game2248.js";
 import Settings2248 from "./pages/Settings2248.js";
 import Circuit from "./pages/Circuit.js";
 import Tetris from "./pages/Tetris.js";
+import Minesweeper from "./pages/Minesweeper.js";
 
 export interface GameEntry {
   id: string;
@@ -43,5 +44,12 @@ export const GAMES: GameEntry[] = [
     description: "落ちてくるブロックを並べて、横一列をそろえて消す",
     path: "/tetris",
     component: Tetris,
+  },
+  {
+    id: "minesweeper",
+    title: "マインスイーパ",
+    description: "数字を手がかりに、地雷を踏まずにすべてのマスを開く",
+    path: "/minesweeper",
+    component: Minesweeper,
   },
 ];
