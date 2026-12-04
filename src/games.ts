@@ -10,6 +10,7 @@ import Tetris from "./pages/Tetris.js";
 import Minesweeper from "./pages/Minesweeper.js";
 import LightsOut from "./pages/LightsOut.js";
 import Sudoku from "./pages/Sudoku.js";
+import Nonogram from "./pages/Nonogram.js";
 
 export interface GameEntry {
   id: string;
@@ -67,5 +68,12 @@ export const GAMES: GameEntry[] = [
     description: "行・列・ブロックに1〜9を重複なく入れる（一意解保証）",
     path: "/sudoku",
     component: Sudoku,
+  },
+  {
+    id: "nonogram",
+    title: "ノノグラム",
+    description: "数字をヒントにマスを塗って、模様を完成させる",
+    path: "/nonogram",
+    component: Nonogram,
   },
 ];
