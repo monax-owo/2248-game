@@ -1,0 +1,502 @@
+
+      :root {
+        /* パレット（ライト＝パステル基調）
+           純黒は使わず、空色〜ラベンダー系に寄せた濃紺を文字色にする */
+        --bg: #f2f0fa;
+        --surface: #ffffff;
+        --surface-2: #eae6f7;
+        --ink: #33305e;
+        --ink-soft: #625d8f;
+        --line: #ddd8f0;
+        --accent: #1f6fb8;
+        --accent-ink: #ffffff;
+        --accent-soft: #dcecfb;
+        --danger: #c2402a;
+        --board-bg: #e4dff6;
+        --cell-bg: #f4f1fc;
+
+        /* 形・影・動き */
+        --radius: 14px;
+        --radius-sm: 9px;
+        --shadow: 0 10px 28px rgba(51, 48, 94, 0.12);
+        --shadow-sm: 0 2px 8px rgba(51, 48, 94, 0.08);
+        --gap: 8px;
+        --dur: 160ms;
+
+        /* タイポグラフィ */
+        --font: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+        --font-num: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          /* ダーク側もパステル基調：深い藍のパネルに淡い文字 */
+          --bg: #1d1b2e;
+          --surface: #282640;
+          --surface-2: #322e52;
+          --ink: #eceaf7;
+          --ink-soft: #a8a3c9;
+          --line: #3b3757;
+          --accent: #7cc4f5;
+          --accent-ink: #122a44;
+          --accent-soft: #1d3350;
+          --danger: #e0684f;
+          --board-bg: #262340;
+          --cell-bg: #2e2a4c;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+          --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+        }
+      }
+      /* テーマ「ネオン」：トークンだけ差し替える（コンポーネントは不変）。
+         OS の配色設定より優先されるよう body 側で上書きする */
+      body[data-theme="neon"] {
+        color-scheme: dark;
+        --bg: #0d0b26;
+        --surface: #171233;
+        --surface-2: #221a4d;
+        --ink: #f2efff;
+        --ink-soft: #a79fe0;
+        --line: #372a75;
+        --accent: #22d3ee;
+        --accent-ink: #04222b;
+        --accent-soft: #123a4d;
+        --danger: #ff7a5c;
+        --board-bg: #150f38;
+        --cell-bg: #1d1650;
+        --shadow: 0 10px 32px rgba(34, 211, 238, 0.16);
+        --shadow-sm: 0 2px 10px rgba(124, 92, 246, 0.22);
+      }
+    
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+        min-height: 100dvh;
+      }
+      button, [role="button"], select, summary,
+      input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      button { font-family: inherit; cursor: pointer; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      .page {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 20px 16px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      @media (min-width: 760px) {
+        .page { max-width: 560px; padding-top: 32px; }
+      }
+    
+      .game-head { display: flex; align-items: baseline; gap: 12px; }
+      .game-head h1 {
+        margin: 0;
+        font-size: 34px;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        line-height: 1;
+      }
+      .game-head p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+    
+      .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        box-shadow: var(--shadow-sm);
+      }
+      .stat .label { font-size: 11px; font-weight: 700; color: var(--ink-soft); letter-spacing: 0.08em; }
+      .stat .value {
+        font-family: var(--font-num);
+        font-size: 24px; font-weight: 900; line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+    
+      .btn {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: var(--radius-sm);
+        padding: 8px 14px;
+        font-size: 14px; font-weight: 700;
+        min-height: 40px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        transition: transform var(--dur), background var(--dur), opacity var(--dur);
+      }
+      .btn:active { transform: scale(0.97); }
+      .btn:disabled { opacity: 0.4; cursor: default; }
+      .btn:disabled:active { transform: none; }
+      .btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn--ghost { background: transparent; }
+      .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+      .toolbar .btn { flex: 1 1 auto; }
+    
+      .board-wrap { position: relative; }
+      .board {
+        position: relative;
+        background: var(--board-bg);
+        border-radius: var(--radius);
+        padding: var(--gap);
+        display: grid;
+        gap: var(--gap);
+        box-shadow: var(--shadow);
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .tile {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        touch-action: none;
+        border-radius: var(--radius-sm);
+        background: var(--cell-bg);
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--font-num);
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        transition: transform 90ms ease;
+        z-index: 1;
+      }
+      .tile.filled {
+        background-color: var(--tile-bg);
+        color: var(--tile-ink);
+        /* 色だけに頼らない区別①: 同系色の濃色による細い輪郭リング。
+           黒い太枠にせず、タイル自身の文字色を薄めた色で縁取る */
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile-ink) 42%, transparent), var(--shadow-sm);
+      }
+      /* ネオンテーマのタイルは「面自体が発光体」にする。縁だけ光らせると
+         ネオン感が薄れるため、面の中心が明るい同色相グラデーションで面を
+         光らせ、inset の内側グローで面の中に光が溜まるようにする。
+         重くならない作りは維持する：タイルごとの filter: blur 複製層は
+         置かず、面は background のグラデーション1枚、縁の光は静的な
+         box-shadow 外側2層まで。シャドウやぼかしのアニメーションはしない */
+      body[data-theme="neon"] .tile.filled {
+        background-color: color-mix(in srgb, var(--tile-bg) 62%, #171233);
+        /* パステル用模様ルールの background-size（ドットの 12px）を
+           ネオンの面グラデーションが継がないよう、ここで明示的に戻す */
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+        background-image: radial-gradient(118% 118% at 50% 32%,
+          color-mix(in srgb, var(--tile-bg) 64%, #ffffff) 0%,
+          var(--tile-bg) 40%,
+          color-mix(in srgb, var(--tile-bg) 74%, #1a1440) 78%,
+          color-mix(in srgb, var(--tile-bg) 60%, #12102b) 100%);
+        box-shadow:
+          inset 0 0 18px color-mix(in srgb, var(--tile-bg) 62%, transparent),
+          inset 0 1px 0 color-mix(in srgb, #ffffff 38%, transparent),
+          0 0 14px color-mix(in srgb, var(--tile-bg) 52%, transparent),
+          0 0 28px color-mix(in srgb, var(--tile-bg) 30%, transparent);
+      }
+      /* 位が上がるほど面の中心を明るくし、面の発光自体で位が読めるようにする。
+         box-shadow はチューブ枠側が上書きするので、ここは面の明るさだけを担う */
+      body[data-theme="neon"] .tile.filled[data-tier="2"] {
+        background-image: radial-gradient(118% 118% at 50% 32%,
+          color-mix(in srgb, var(--tile-bg) 54%, #ffffff) 0%,
+          var(--tile-bg) 44%,
+          color-mix(in srgb, var(--tile-bg) 78%, #1a1440) 80%,
+          color-mix(in srgb, var(--tile-bg) 64%, #12102b) 100%);
+      }
+      body[data-theme="neon"] .tile.filled[data-tier="3"] {
+        background-image: radial-gradient(118% 118% at 50% 32%,
+          color-mix(in srgb, var(--tile-bg) 42%, #ffffff) 0%,
+          color-mix(in srgb, var(--tile-bg) 62%, #ffffff) 30%,
+          var(--tile-bg) 58%,
+          color-mix(in srgb, var(--tile-bg) 80%, #1a1440) 100%);
+      }
+      /* ネオンの空気感：ページ背景にも淡い光を落とす（静的なグラデーションのみ。
+         blur フィルタは使わない）。パステルテーマには一切影響しない */
+      body[data-theme="neon"] {
+        background-image:
+          radial-gradient(60% 40% at 15% 0%, rgba(34, 211, 238, 0.17), transparent 70%),
+          radial-gradient(55% 38% at 90% 12%, rgba(250, 76, 195, 0.15), transparent 70%),
+          radial-gradient(70% 50% at 50% 100%, rgba(126, 71, 245, 0.17), transparent 70%);
+        background-attachment: fixed;
+      }
+      /* 背景に落ちる光は盤面レベルの単一レイヤーに集約する。タイルごとの
+         ぼかし層は持たず、色の混ざりはこの1枚のグラデーションの中で起こる。
+         グラデーション自体の減衰で滲ませるため filter: blur は使わない。
+         光量は前回の軽量化で落としすぎた分だけ戻し、単一層のまま濃くする */
+      body[data-theme="neon"] .board-wrap::before {
+        content: "";
+        position: absolute; inset: -22px -12px;
+        background:
+          radial-gradient(40% 45% at 18% 20%, rgba(46, 185, 250, 0.34), transparent 70%),
+          radial-gradient(45% 50% at 82% 30%, rgba(250, 76, 195, 0.29), transparent 70%),
+          radial-gradient(50% 55% at 50% 88%, rgba(126, 71, 245, 0.31), transparent 70%);
+        mix-blend-mode: screen;
+        pointer-events: none;
+        z-index: 0;
+      }
+      /* 盤面の地は少し透かし、背後の光が隙間にも落ちるようにする */
+      body[data-theme="neon"] .board {
+        background: color-mix(in srgb, var(--board-bg) 76%, transparent);
+      }
+      /* 発光① ネオンチューブ枠：タイルの縁を光る管にし、
+         位（tier）が上がるほど枠が二重・三重になる。
+         面の内側グロー（inset のぼかし層）も一緒に持たせ、枠が有効でも
+         面の発光が消えないようにする。外側は静的2層まで */
+      body[data-theme="neon"].fx-tube .tile.filled {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile-bg) 78%, #ffffff),
+          inset 0 0 18px color-mix(in srgb, var(--tile-bg) 58%, transparent),
+          0 0 14px color-mix(in srgb, var(--tile-bg) 52%, transparent),
+          0 0 28px color-mix(in srgb, var(--tile-bg) 30%, transparent);
+      }
+      body[data-theme="neon"].fx-tube .tile.filled[data-tier="2"] {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile-bg) 78%, #ffffff),
+          inset 0 0 0 4px color-mix(in srgb, var(--tile-bg) 22%, transparent),
+          inset 0 0 0 6px color-mix(in srgb, var(--tile-bg) 60%, #ffffff),
+          inset 0 0 20px color-mix(in srgb, var(--tile-bg) 62%, transparent),
+          0 0 16px color-mix(in srgb, var(--tile-bg) 54%, transparent),
+          0 0 32px color-mix(in srgb, var(--tile-bg) 32%, transparent);
+      }
+      body[data-theme="neon"].fx-tube .tile.filled[data-tier="3"] {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile-bg) 78%, #ffffff),
+          inset 0 0 0 4px color-mix(in srgb, var(--tile-bg) 22%, transparent),
+          inset 0 0 0 6px color-mix(in srgb, var(--tile-bg) 60%, #ffffff),
+          inset 0 0 0 8px color-mix(in srgb, var(--tile-bg) 18%, transparent),
+          inset 0 0 0 10px color-mix(in srgb, var(--tile-bg) 45%, #ffffff),
+          inset 0 0 22px color-mix(in srgb, var(--tile-bg) 66%, transparent),
+          0 0 18px color-mix(in srgb, var(--tile-bg) 56%, transparent),
+          0 0 36px color-mix(in srgb, var(--tile-bg) 34%, transparent);
+      }
+      /* 色だけに頼らない区別②: 模様（指数の剰余で4種を繰り返すため、
+         隣り合う数字同士は必ず模様が異なる。グレースケールでも読める）
+         色はタイルの同系濃色を薄く使い、模様自体が主張しない濃さにする */
+      .tile.filled[data-pattern="1"] {
+        background-image: repeating-linear-gradient(45deg,
+          color-mix(in srgb, var(--tile-ink) 13%, transparent) 0 5px, transparent 5px 12px);
+      }
+      .tile.filled[data-pattern="2"] {
+        background-image: radial-gradient(circle,
+          color-mix(in srgb, var(--tile-ink) 17%, transparent) 2px, transparent 2.6px);
+        background-size: 12px 12px;
+      }
+      .tile.filled[data-pattern="3"] {
+        background-image: repeating-linear-gradient(-45deg,
+          color-mix(in srgb, var(--tile-ink) 13%, transparent) 0 5px, transparent 5px 12px);
+      }
+      /* 設定で模様・枠線をオフにしたとき */
+      .no-pattern .tile.filled { box-shadow: var(--shadow-sm); background-image: none; }
+      .tile .num { pointer-events: none; line-height: 1; }
+      .tile[data-digits="1"] .num, .tile[data-digits="2"] .num { font-size: clamp(18px, 7.4vw, 30px); }
+      .tile[data-digits="3"] .num { font-size: clamp(15px, 6vw, 25px); }
+      .tile[data-digits="4"] .num { font-size: clamp(12px, 4.9vw, 20px); }
+      .tile[data-digits="5"] .num, .tile[data-digits="6"] .num { font-size: clamp(10px, 4vw, 16px); }
+      /* チェーン中の強調は transform のみ（filter はアニメーションしない） */
+      .tile.in-chain { transform: scale(1.1); z-index: 2; }
+      .tile.is-last { transform: scale(1.18); }
+      .tile.spawn { animation: spawn var(--dur) ease; }
+      .tile.merged { animation: merged 260ms ease; }
+      @keyframes spawn { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+      @keyframes merged { 0% { transform: scale(0.6); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
+      .no-anim .tile.spawn, .no-anim .tile.merged { animation: none; }
+      .no-anim .tile { transition: none; }
+
+      /* ==========================================================
+         ネオン発光パターン（設定で個別に切替。ネオンテーマ時のみ有効で、
+         パステルの模様には影響しない。位は data-tier / data-cstage
+         として renderTiles がタイルに付ける）
+         ========================================================== */
+      .tile .num { position: relative; z-index: 2; }
+      /* 発光② 数字グロー：グリフ自体を発光させる。
+         芯は白に近い明色（タイル色を少し混ぜた白）、text-shadow は同色系3層
+         （tight で明るく／中層は同色／外側は薄く広く）。
+         面自体も同色相で発光するが、グリフは面より一段明るい白芯＋色グロー
+         なので面の光に溶けず、設定オフ時以外は常時視認できる。
+         text-shadow は静的に1回だけ描かれ、アニメーションはしない */
+      body[data-theme="neon"] .tile.filled .num {
+        color: color-mix(in srgb, var(--tile-bg) 20%, #ffffff);
+      }
+      body[data-theme="neon"].fx-numglow .tile.filled .num {
+        text-shadow:
+          0 0 2px color-mix(in srgb, var(--tile-bg) 30%, #ffffff),
+          0 0 8px color-mix(in srgb, var(--tile-bg) 80%, transparent),
+          0 0 18px color-mix(in srgb, var(--tile-bg) 45%, transparent);
+      }
+      body[data-theme="neon"].fx-numglow .tile.filled[data-tier="2"] .num {
+        text-shadow:
+          0 0 2px #ffffff,
+          0 0 9px color-mix(in srgb, var(--tile-bg) 85%, transparent),
+          0 0 22px color-mix(in srgb, var(--tile-bg) 55%, transparent);
+      }
+      body[data-theme="neon"].fx-numglow .tile.filled[data-tier="3"] .num {
+        color: #ffffff;
+        text-shadow:
+          0 0 3px #ffffff,
+          0 0 11px var(--tile-bg),
+          0 0 28px color-mix(in srgb, var(--tile-bg) 60%, transparent);
+      }
+      /* 発光③ LEDレベルバー：タイル下部のバー本数＝指数（最大12本） */
+      .tile .leds {
+        position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%);
+        width: calc(100% - 12px);
+        display: none; gap: 2px; justify-content: center;
+        z-index: 2; pointer-events: none;
+      }
+      .tile .leds i {
+        flex: 0 1 3px; min-width: 2px; height: 7px; border-radius: 1px;
+        background: color-mix(in srgb, var(--tile-bg) 80%, #ffffff);
+        box-shadow: 0 0 3px var(--tile-bg);
+      }
+      body[data-theme="neon"].fx-led .tile.filled .leds { display: flex; }
+      /* 発光④用オーバーレイ（コーナーライト） */
+      .tile .fx-corners {
+        position: absolute; inset: 0; border-radius: inherit;
+        pointer-events: none; z-index: 1; display: none;
+      }
+      /* 発光④ コーナーライト：位（cstage 1〜4）で点灯する隅が増える */
+      body[data-theme="neon"].fx-corner .tile.filled .fx-corners { display: block; }
+      body[data-theme="neon"].fx-corner .tile.filled[data-cstage="1"] .fx-corners {
+        background: radial-gradient(circle 3.5px at 8px 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent);
+      }
+      body[data-theme="neon"].fx-corner .tile.filled[data-cstage="2"] .fx-corners {
+        background:
+          radial-gradient(circle 3.5px at 8px 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) calc(100% - 8px), #ffffff 0 1px, var(--tile-bg) 55%, transparent);
+      }
+      body[data-theme="neon"].fx-corner .tile.filled[data-cstage="3"] .fx-corners {
+        background:
+          radial-gradient(circle 3.5px at 8px 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) calc(100% - 8px), #ffffff 0 1px, var(--tile-bg) 55%, transparent);
+      }
+      body[data-theme="neon"].fx-corner .tile.filled[data-cstage="4"] .fx-corners {
+        background:
+          radial-gradient(circle 3.5px at 8px 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) calc(100% - 8px), #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at 8px calc(100% - 8px), #ffffff 0 1px, var(--tile-bg) 55%, transparent);
+      }
+      /* 発光⑤ パルスリング：合体した瞬間だけ同心の光が外へ広がる（JSが生成） */
+      .pulse-ring {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 2px solid var(--tile-bg);
+        box-shadow: 0 0 8px color-mix(in srgb, var(--tile-bg) 50%, transparent);
+        pointer-events: none; z-index: 3;
+        animation: pulse-ring 620ms ease-out forwards;
+      }
+      @keyframes pulse-ring {
+        from { transform: scale(0.85); opacity: 0.9; }
+        to { transform: scale(1.55); opacity: 0; }
+      }
+      .no-anim .pulse-ring { display: none; }
+
+      .chain-line {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        overflow: visible;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .chain-line polyline {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.55;
+      }
+      /* チェーン中の合計プレビュー */
+      .chain-preview {
+        position: absolute;
+        left: 50%; top: -14px;
+        transform: translate(-50%, -100%);
+        background: var(--accent); color: var(--accent-ink);
+        font-family: var(--font-num); font-weight: 900; font-size: 17px;
+        padding: 6px 14px; border-radius: 999px;
+        box-shadow: var(--shadow);
+        opacity: 0; pointer-events: none;
+        transition: opacity 120ms ease;
+        white-space: nowrap;
+        z-index: 4;
+      }
+      .chain-preview.show { opacity: 1; }
+      .chain-preview small { font-size: 11px; font-weight: 700; opacity: 0.7; margin-right: 6px; letter-spacing: 0.06em; }
+    
+      .overlay {
+        position: absolute; inset: 0;
+        border-radius: var(--radius);
+        background: color-mix(in srgb, var(--bg) 78%, transparent);
+        backdrop-filter: blur(3px);
+        display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        gap: 8px; text-align: center; padding: 20px;
+        z-index: 5;
+      }
+      .overlay.show { display: flex; }
+      .overlay h2 { margin: 0; font-size: 28px; font-weight: 900; }
+      .overlay p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+      .overlay .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+    
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+      }
+      .panel > summary {
+        list-style: none;
+        padding: 14px 16px;
+        font-weight: 900; font-size: 15px;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: space-between;
+        min-height: 48px;
+      }
+      .panel > summary::-webkit-details-marker { display: none; }
+      .panel > summary .chev { color: var(--ink-soft); font-size: 12px; transition: transform var(--dur); }
+      .panel[open ] > summary .chev { transform: rotate(180deg); }
+      .panel .body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+      .panel .body p { margin: 0; font-size: 13.5px; line-height: 1.75; color: var(--ink-soft); }
+      .panel .body p strong { color: var(--ink); }
+      /* タイル凡例（色見本） */
+      .legend { display: flex; flex-wrap: wrap; gap: 6px; }
+      .legend .chip {
+        min-width: 52px; padding: 6px 8px;
+        border-radius: var(--radius-sm);
+        font-family: var(--font-num); font-weight: 900; font-size: 13px;
+        text-align: center; font-variant-numeric: tabular-nums;
+      }
+    
+      .setting {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; min-height: 44px;
+      }
+      .setting + .setting { border-top: 1px dashed var(--line); padding-top: 12px; }
+      .setting .meta { min-width: 0; }
+      .setting .name { font-size: 14px; font-weight: 700; }
+      .setting .desc { font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin-top: 2px; }
+      .setting select {
+        font-family: inherit; font-size: 14px; font-weight: 700;
+        background: var(--surface-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: var(--radius-sm);
+        padding: 6px 10px; min-height: 40px; flex: none;
+      }
+      /* スイッチ（input 自体をスタイリングする単一要素コンポーネント） */
+      .switch { flex: none; display: inline-flex; }
+      .switch input {
+        appearance: none; -webkit-appearance: none;
+        position: relative; flex: none;
+        width: 52px; height: 32px; min-height: 32px;
+        margin: 0; cursor: pointer;
+        border-radius: 999px;
+        background: var(--surface-2); border: 1px solid var(--line);
+        transition: background var(--dur);
+      }
+      .switch input::after {
+        content: ""; position: absolute; top: 3px; left: 3px;
+        width: 24px; height: 24px; border-radius: 50%;
+        background: var(--surface); box-shadow: var(--shadow-sm);
+        transition: transform var(--dur);
+      }
+      .switch input:checked { background: var(--accent); border-color: var(--accent); }
+      .switch input:checked::after { transform: translateX(20px); }
+      .settings-note { font-size: 12px; color: var(--ink-soft); line-height: 1.6; }
+    
