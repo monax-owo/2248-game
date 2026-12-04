@@ -31,6 +31,7 @@ import Mahjong from "./pages/Mahjong.js";
 import Wordle from "./pages/Wordle.js";
 import Pong from "./pages/Pong.js";
 import DotMaze from "./pages/DotMaze.js";
+import Asteroids from "./pages/Asteroids.js";
 
 export interface GameEntry {
   id: string;
@@ -235,5 +236,12 @@ export const GAMES: GameEntry[] = [
     description: "迷路のドットを全部食べる、ゴースト回避アクションパズル",
     path: "/dotmaze",
     component: DotMaze,
+  },
+  {
+    id: "asteroids",
+    title: "アステロイド",
+    description: "弾で岩を割る、ベクタースキャン風シューティング",
+    path: "/asteroids",
+    component: Asteroids,
   },
 ];
