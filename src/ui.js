@@ -1,6 +1,6 @@
 // 描画・設定UI・凡例・オーバーレイ（元コードから逐語移植）
-import { THEME, settings, state, boardEl, wrapEl, previewEl, previewNumEl, polylineEl, overlayEl, tileEls } from "./state.js";
-import { valueOf, tileColor, newGame } from "./engine.js";
+import { SETTINGS, settings, state, boardEl, wrapEl, previewEl, previewNumEl, polylineEl, overlayEl, tileEls } from "./state.js";
+import { valueOf, resultExpFor, chainSum, newGame } from "./engine.js";
 import { tileCenter, invalidateMetrics } from "./geometry.js";
 import { dragging, pointerPos } from "./input.js";
 
@@ -44,10 +44,9 @@ export function renderTiles(anim) {
       el.classList.remove("spawn", "merged");
       if (exp > 0) {
         var v = valueOf(exp);
-        var col = tileColor(exp);
         el.classList.add("filled");
-        el.style.setProperty("--tile-bg", col.bg);
-        el.style.setProperty("--tile-ink", col.ink);
+        // 色は CSS のパレット変数が決める。JS は指数（パレット位置）だけを渡す
+        el.dataset.exp = String((exp - 1) % 12 + 1);
         // 模様は指数の4種サイクル（隣同士は必ず違う模様になる）
         el.dataset.pattern = String((exp - 1) % 4);
         el.dataset.digits = String(v).length;
@@ -77,6 +76,7 @@ export function renderTiles(anim) {
         }
       } else {
         el.classList.remove("filled");
+        delete el.dataset.exp;
         delete el.dataset.pattern;
         delete el.dataset.tier;
         delete el.dataset.cstage;
@@ -235,13 +235,13 @@ export function buildSettings() {
 }
 
 export function applyTheme() {
-  if (settings.theme === "neon") document.body.dataset.theme = "neon";
-  else delete document.body.dataset.theme;
+  // テーマ切替はルート要素（html）の data-theme 属性ひとつで決まる
+  document.documentElement.dataset.theme = settings.theme;
 }
 
 /* ネオン発光パターンのオン／オフを body クラスへ反映（CSS側で出し分ける） */
 export function applyFxClasses() {
-  var b = document.body;
+  var b = document.documentElement;
   b.classList.toggle("fx-tube", !!settings.neonTube);
   b.classList.toggle("fx-numglow", !!settings.neonNumGlow);
   b.classList.toggle("fx-led", !!settings.neonLed);
@@ -256,10 +256,10 @@ export function onSettingChanged(s) {
     buildLegend();
   }
   if (s.key === "animation") {
-    document.body.classList.toggle("no-anim", !settings.animation);
+    document.documentElement.classList.toggle("no-anim", !settings.animation);
   }
   if (s.key === "pattern") {
-    document.body.classList.toggle("no-pattern", !settings.pattern);
+    document.documentElement.classList.toggle("no-pattern", !settings.pattern);
   }
   if (s.key.indexOf("neon") === 0) {
     applyFxClasses();
@@ -272,37 +272,21 @@ export function onSettingChanged(s) {
 }
 
 /* ==========================================================
-   COMPONENT: Legend（タイル凡例を THEME から生成）
+   COMPONENT: Legend（タイル凡例。色は CSS パレット変数から）
    ========================================================== */
 export function buildLegend() {
   var legend = document.getElementById("tile-legend");
   if (!legend) return;
   legend.innerHTML = "";
-  var set = THEME.tileThemes[settings.theme] || THEME.tileThemes.pastel;
-  set.forEach(function (col, i) {
+  // 凡例の色・模様・グローは CSS のパレット変数と data-* ルールで決まる。
+  // ここでは指数（パレット位置と模様種）だけを渡す。パレットは全12色。
+  for (var i = 0; i < 12; i++) {
     var chip = document.createElement("span");
     chip.className = "chip";
     var exp = i + 1;
+    chip.dataset.exp = String(exp);
+    chip.dataset.pattern = String((exp - 1) % 4);
     chip.textContent = valueOf(exp).toLocaleString();
-    chip.style.backgroundColor = col.bg;
-    chip.style.color = col.ink;
-    if (settings.theme === "neon") {
-      // ネオンの凡例は模様を使わず、盤面と同じく面のグラデーション＋グローで見せる
-      chip.style.backgroundImage = "radial-gradient(circle at 50% 32%, #ffffff59 0%, " + col.bg + " 46%, " + col.bg + " 100%)";
-      chip.style.boxShadow = "inset 0 0 10px " + col.bg + ", 0 0 12px " + col.bg + ", 0 0 24px " + col.bg + "4d";
-      legend.appendChild(chip);
-      return;
-    }
-    chip.style.boxShadow = "inset 0 0 0 2px " + col.ink + "6b";
-    // 盤面と同じ模様ルールを凡例にも適用する
-    var pattern = (exp - 1) % 4;
-    if (pattern === 1 || pattern === 3) {
-      chip.style.backgroundImage = "repeating-linear-gradient(" + (pattern === 1 ? "45deg" : "-45deg") +
-        ", " + col.ink + "21 0 5px, transparent 5px 12px)";
-    } else if (pattern === 2) {
-      chip.style.backgroundImage = "radial-gradient(circle, " + col.ink + "2b 2px, transparent 2.6px)";
-      chip.style.backgroundSize = "12px 12px";
-    }
     legend.appendChild(chip);
-  });
+  }
 }

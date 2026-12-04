@@ -1,15 +1,11 @@
 // ゲームロジック（元コードから逐語移植。アルゴリズムは変更していない）
-import { THEME, settings, state } from "./state.js";
+import { settings, state } from "./state.js";
 import { buildBoard, renderTiles, renderStats, updateChainUI, showOverlay, hideOverlay } from "./ui.js";
 import { beep } from "./audio.js";
 
 /* ---------- ユーティリティ ---------- */
 export function valueOf(exp) { return Math.pow(2, exp); }
 export function expOfValue(v) { return Math.round(Math.log2(v)); }
-export function tileColor(exp) {
-  var set = THEME.tileThemes[settings.theme] || THEME.tileThemes.pastel;
-  return set[(exp - 1) % set.length];
-}
 export function resultExpFor(sum) {
   var e = Math.ceil(Math.log2(sum));
   return Math.max(e, 1);
