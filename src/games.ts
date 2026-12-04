@@ -25,6 +25,7 @@ import FloodIt from "./pages/FloodIt.js";
 import SameGame from "./pages/SameGame.js";
 import PegSolitaire from "./pages/PegSolitaire.js";
 import IceSlide from "./pages/IceSlide.js";
+import WhackAMole from "./pages/WhackAMole.js";
 
 export interface GameEntry {
   id: string;
@@ -187,5 +188,12 @@ export const GAMES: GameEntry[] = [
     description: "壁まで滑るコマを、ゴールのマスにぴたり止める",
     path: "/iceslide",
     component: IceSlide,
+  },
+  {
+    id: "whackamole",
+    title: "モグラたたき",
+    description: "顔を出したモグラを引っ込む前に叩く反射ゲーム",
+    path: "/whackamole",
+    component: WhackAMole,
   },
 ];

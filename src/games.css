@@ -1088,3 +1088,78 @@
   font-size: 18px;
   line-height: 1;
 }
+
+/* ==========================================================
+   モグラたたき
+   ========================================================== */
+.wm-board {
+  display: grid;
+  gap: var(--gap);
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.wm-hole {
+  aspect-ratio: 1 / 1;
+  border: none;
+  background: transparent;
+  padding: 0;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  min-height: 0;
+}
+.wm-mound {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 6%;
+  height: 26%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tile-5-ink) 55%, var(--surface));
+  box-shadow: inset 0 -3px 5px color-mix(in srgb, var(--ink) 35%, transparent);
+  display: block;
+}
+.wm-mole {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 14%;
+  height: 68%;
+  border-radius: 50% 50% 42% 42%;
+  background: radial-gradient(circle at 50% 30%,
+    color-mix(in srgb, var(--tile-4-bg) 45%, var(--white)),
+    var(--tile-4-bg) 78%);
+  border: 1px solid color-mix(in srgb, var(--tile-4-ink) 40%, transparent);
+  display: block;
+  animation: wm-pop var(--dur-fast) ease-out;
+}
+@keyframes wm-pop {
+  from { transform: translateY(38%); }
+  to { transform: translateY(0); }
+}
+.wm-eye {
+  position: absolute;
+  top: 32%;
+  width: 9%;
+  height: 12%;
+  border-radius: 50%;
+  background: var(--tile-4-ink);
+  display: block;
+}
+.wm-eye.left { left: 30%; }
+.wm-eye.right { right: 30%; }
+.wm-nose {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18%;
+  height: 12%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--danger) 65%, var(--white));
+  display: block;
+}
