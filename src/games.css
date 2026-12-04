@@ -265,3 +265,34 @@
 .ms-cell[data-num="6"] { color: var(--tile-5-ink); background: var(--tile-5-bg); }
 .ms-cell[data-num="7"] { color: var(--ink); }
 .ms-cell[data-num="8"] { color: var(--ink-soft); }
+
+/* ==========================================================
+   ライツアウト
+   ========================================================== */
+.lo-board {
+  display: grid;
+  gap: var(--gap);
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lo-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--cell-bg);
+  padding: 0;
+  cursor: pointer;
+  transition: background var(--dur), box-shadow var(--dur);
+  min-height: 0;
+}
+.lo-cell.on {
+  background: radial-gradient(circle at 50% 38%,
+    color-mix(in srgb, var(--tile-5-bg) 45%, var(--white)),
+    var(--tile-5-bg) 72%);
+  border-color: color-mix(in srgb, var(--tile-5-ink) 35%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tile-5-bg) 75%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--white) 45%, transparent);
+}

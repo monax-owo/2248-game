@@ -8,6 +8,7 @@ import Settings2248 from "./pages/Settings2248.js";
 import Circuit from "./pages/Circuit.js";
 import Tetris from "./pages/Tetris.js";
 import Minesweeper from "./pages/Minesweeper.js";
+import LightsOut from "./pages/LightsOut.js";
 
 export interface GameEntry {
   id: string;
@@ -51,5 +52,12 @@ export const GAMES: GameEntry[] = [
     description: "数字を手がかりに、地雷を踏まずにすべてのマスを開く",
     path: "/minesweeper",
     component: Minesweeper,
+  },
+  {
+    id: "lightsout",
+    title: "ライツアウト",
+    description: "押すと周囲も反転するライトを、すべて消す",
+    path: "/lightsout",
+    component: LightsOut,
   },
 ];
