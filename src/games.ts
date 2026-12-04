@@ -21,6 +21,7 @@ import Snake from "./pages/Snake.js";
 import Breakout from "./pages/Breakout.js";
 import Memory from "./pages/Memory.js";
 import Hanoi from "./pages/Hanoi.js";
+import FloodIt from "./pages/FloodIt.js";
 
 export interface GameEntry {
   id: string;
@@ -155,5 +156,12 @@ export const GAMES: GameEntry[] = [
     description: "円盤を全部別の棒へ移す、古典パズル",
     path: "/hanoi",
     component: Hanoi,
+  },
+  {
+    id: "floodit",
+    title: "フラッドイット",
+    description: "左上の領域を1色ずつ広げて、制限手数内に全面をそろえる",
+    path: "/floodit",
+    component: FloodIt,
   },
 ];
