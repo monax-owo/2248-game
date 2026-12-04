@@ -34,6 +34,7 @@ import DotMaze from "./pages/DotMaze.js";
 import Asteroids from "./pages/Asteroids.js";
 import Invaders from "./pages/Invaders.js";
 import Klondike from "./pages/Klondike.js";
+import Spider from "./pages/Spider.js";
 
 export interface GameEntry {
   id: string;
@@ -259,5 +260,12 @@ export const GAMES: GameEntry[] = [
     description: "場札を赤黒交互に並べ、組札に A から K を集める定番ソリティア",
     path: "/klondike",
     component: Klondike,
+  },
+  {
+    id: "spider",
+    title: "スパイダー",
+    description: "同じ絵柄で K から A をそろえて回収する、104枚のソリティア",
+    path: "/spider",
+    component: Spider,
   },
 ];
