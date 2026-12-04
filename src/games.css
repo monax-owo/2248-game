@@ -1588,3 +1588,71 @@ button.kl-slot { cursor: pointer; padding: 0; }
 }
 .kl-cardbtn + .kl-cardbtn { margin-top: -62%; }
 .kl-cardbtn + .kl-cardbtn:has(.kl-card.down) { margin-top: -82%; }
+
+/* ==========================================================
+   スパイダーソリティア（10列・小型カード）
+   ========================================================== */
+.sp-board { max-width: 640px; }
+.sp-tableau {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+}
+.sp-board .kl-rank { font-size: clamp(7px, 2.2vw, 12px); }
+.sp-board .kl-suit { font-size: clamp(9px, 3vw, 18px); }
+.sp-board .kl-cardbtn + .kl-cardbtn { margin-top: -68%; }
+.sp-board .kl-cardbtn + .kl-cardbtn:has(.kl-card.down) { margin-top: -86%; }
+.sp-stockrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  margin-bottom: var(--space-10);
+}
+.sp-stockrow .spacer { flex: 1; }
+.sp-done { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+.sp-donepip {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 30px;
+  border: 1.5px dashed var(--line);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: color-mix(in srgb, var(--cell-bg) 60%, transparent);
+}
+.sp-donepip.on {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sp-stockbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  color: var(--ink);
+  font-family: inherit;
+}
+.sp-stockbtn:disabled { opacity: 0.45; cursor: default; }
+.sp-stockpile {
+  display: block;
+  width: 20px;
+  height: 28px;
+  margin-left: -12px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--accent) 0 4px,
+    color-mix(in srgb, var(--accent) 55%, var(--surface)) 4px 8px
+  );
+  box-shadow: inset 0 0 0 1.5px var(--surface), inset 0 0 0 2.5px var(--line);
+}
+.sp-stockpile:first-child { margin-left: 0; }
+.sp-stocklabel { font-size: var(--fs-sm); font-weight: 700; }
