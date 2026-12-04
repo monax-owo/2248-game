@@ -32,6 +32,7 @@ import Wordle from "./pages/Wordle.js";
 import Pong from "./pages/Pong.js";
 import DotMaze from "./pages/DotMaze.js";
 import Asteroids from "./pages/Asteroids.js";
+import Invaders from "./pages/Invaders.js";
 
 export interface GameEntry {
   id: string;
@@ -243,5 +244,12 @@ export const GAMES: GameEntry[] = [
     description: "弾で岩を割る、ベクタースキャン風シューティング",
     path: "/asteroids",
     component: Asteroids,
+  },
+  {
+    id: "invaders",
+    title: "インベーダー",
+    description: "迫る敵編隊を撃ち落とす、固定画面シューティング",
+    path: "/invaders",
+    component: Invaders,
   },
 ];
