@@ -41,6 +41,7 @@ import Tangram from "./pages/Tangram.js";
 import Blackjack from "./pages/Blackjack.js";
 import Pyramid from "./pages/Pyramid.js";
 import Golf from "./pages/Golf.js";
+import Kakuro from "./pages/Kakuro.js";
 
 export interface GameEntry {
   id: string;
@@ -315,5 +316,12 @@ export const GAMES: GameEntry[] = [
     description: "場札を ±1 のランクで捨て札に重ねていくソリティア",
     path: "/golf",
     component: Golf,
+  },
+  {
+    id: "kakuro",
+    title: "カックロ",
+    description: "ヒントの合計に合わせて、重複なく数字を入れるパズル（一意解保証）",
+    path: "/kakuro",
+    component: Kakuro,
   },
 ];

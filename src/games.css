@@ -1879,3 +1879,53 @@ button.kl-slot { cursor: pointer; padding: 0; }
 .gf-piles .kl-pilebtn, .gf-waste { flex: 0 0 54px; }
 .gf-note { color: var(--ink-soft); font-size: var(--fs-sm); align-self: center; }
 .gf-board .kl-cardbtn + .kl-cardbtn { margin-top: -68%; }
+
+/* ==========================================================
+   カックロ
+   ========================================================== */
+.kk-frame { max-width: 460px; margin: 0 auto; }
+.kk-board {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kk-black {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  background:
+    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--line) calc(50% - 1px), var(--line) calc(50% + 1px), transparent calc(50% + 1px)),
+    var(--board-bg);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.kk-clue {
+  position: absolute;
+  font-size: clamp(9px, 2.8vw, 13px);
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1;
+}
+.kk-clue.across { top: 8%; right: 10%; }
+.kk-clue.down { bottom: 8%; left: 10%; }
+.kk-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: clamp(15px, 4.6vw, 22px);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.kk-cell.given { background: var(--surface-2); font-weight: 800; }
+.kk-cell.selected { box-shadow: 0 0 0 3px var(--accent); }
+.kk-cell.conflict { color: var(--sol-red, #c8404f); background: color-mix(in srgb, #c8404f 12%, var(--surface)); }
+.kk-loading { text-align: center; color: var(--ink-soft); }
