@@ -28,6 +28,7 @@ import IceSlide from "./pages/IceSlide.js";
 import WhackAMole from "./pages/WhackAMole.js";
 import Typing from "./pages/Typing.js";
 import Mahjong from "./pages/Mahjong.js";
+import Wordle from "./pages/Wordle.js";
 
 export interface GameEntry {
   id: string;
@@ -211,5 +212,12 @@ export const GAMES: GameEntry[] = [
     description: "フリーな同種の牌ペアを消していく、上海風パズル",
     path: "/mahjong",
     component: Mahjong,
+  },
+  {
+    id: "wordle",
+    title: "ワードル",
+    description: "隠れた英単語を6回までの推測で当てる、文字のヒントが頼りのゲーム",
+    path: "/wordle",
+    component: Wordle,
   },
 ];
