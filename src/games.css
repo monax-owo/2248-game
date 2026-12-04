@@ -1486,3 +1486,105 @@
   -webkit-user-select: none;
 }
 .as-pad button:active { background: var(--accent-soft); }
+
+/* ==========================================================
+   ソリティア共通（クロンダイク／スパイダー／フリーセル）
+   カードは白地＋スート記号。赤スートはゲームスコープ変数。
+   ========================================================== */
+.sol-board {
+  --sol-red: #c8404f;
+  --sol-card-w: 1fr;
+  max-width: 600px;
+  margin: 0 auto;
+}
+:root[data-theme="neon"] .sol-board { --sol-red: #ff7d8a; }
+.kl-top {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-6);
+  margin-bottom: var(--space-10);
+}
+.kl-gap { display: block; }
+.kl-pilebtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kl-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.kl-card.down {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--accent) 0 5px,
+    color-mix(in srgb, var(--accent) 55%, var(--surface)) 5px 10px
+  );
+  box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--line);
+}
+.kl-back { display: block; width: 100%; height: 100%; }
+.kl-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  box-sizing: border-box;
+  padding: 6%;
+}
+.kl-face.red { color: var(--sol-red); }
+.kl-rank { display: block; font-weight: 800; font-size: clamp(9px, 3vw, 15px); line-height: 1.05; text-align: left; }
+.kl-suit { display: block; text-align: center; font-size: clamp(12px, 4.4vw, 24px); line-height: 1.2; }
+.kl-card.sel { box-shadow: 0 0 0 3px var(--accent); }
+.kl-count {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-size: clamp(8px, 2.4vw, 12px);
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 75%, transparent);
+  border-radius: var(--radius-pill);
+  padding: 0 5px;
+}
+.kl-slot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--cell-bg) 60%, transparent);
+  color: var(--ink-soft);
+  font-weight: 700;
+  font-size: clamp(10px, 3vw, 16px);
+  box-sizing: border-box;
+}
+.kl-slot.recycle { border-color: var(--accent); color: var(--accent); cursor: pointer; }
+button.kl-slot { cursor: pointer; padding: 0; }
+.kl-tableau {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.kl-col { display: flex; flex-direction: column; min-height: 40px; }
+.kl-cardbtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  display: block;
+  width: 100%;
+}
+.kl-cardbtn + .kl-cardbtn { margin-top: -62%; }
+.kl-cardbtn + .kl-cardbtn:has(.kl-card.down) { margin-top: -82%; }

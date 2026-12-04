@@ -33,6 +33,7 @@ import Pong from "./pages/Pong.js";
 import DotMaze from "./pages/DotMaze.js";
 import Asteroids from "./pages/Asteroids.js";
 import Invaders from "./pages/Invaders.js";
+import Klondike from "./pages/Klondike.js";
 
 export interface GameEntry {
   id: string;
@@ -251,5 +252,12 @@ export const GAMES: GameEntry[] = [
     description: "迫る敵編隊を撃ち落とす、固定画面シューティング",
     path: "/invaders",
     component: Invaders,
+  },
+  {
+    id: "klondike",
+    title: "クロンダイク",
+    description: "場札を赤黒交互に並べ、組札に A から K を集める定番ソリティア",
+    path: "/klondike",
+    component: Klondike,
   },
 ];
