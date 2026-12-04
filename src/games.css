@@ -858,3 +858,64 @@
   background: var(--ink-soft);
   opacity: 0.55;
 }
+
+/* ==========================================================
+   フラッドイット
+   ========================================================== */
+.fi-board {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fi-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(8px, 2vw, 13px);
+  line-height: 1;
+  min-height: 0;
+}
+.fi-cell[data-color="1"] { background: var(--tile-1-bg); color: var(--tile-1-ink); }
+.fi-cell[data-color="2"] { background: var(--tile-2-bg); color: var(--tile-2-ink); }
+.fi-cell[data-color="3"] { background: var(--tile-3-bg); color: var(--tile-3-ink); }
+.fi-cell[data-color="4"] { background: var(--tile-4-bg); color: var(--tile-4-ink); }
+.fi-cell[data-color="5"] { background: var(--tile-5-bg); color: var(--tile-5-ink); }
+.fi-cell[data-color="6"] { background: var(--tile-6-bg); color: var(--tile-6-ink); }
+.fi-palette {
+  display: flex;
+  gap: var(--gap);
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.fi-color {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fi-color[data-color="1"] { background: var(--tile-1-bg); color: var(--tile-1-ink); }
+.fi-color[data-color="2"] { background: var(--tile-2-bg); color: var(--tile-2-ink); }
+.fi-color[data-color="3"] { background: var(--tile-3-bg); color: var(--tile-3-ink); }
+.fi-color[data-color="4"] { background: var(--tile-4-bg); color: var(--tile-4-ink); }
+.fi-color[data-color="5"] { background: var(--tile-5-bg); color: var(--tile-5-ink); }
+.fi-color[data-color="6"] { background: var(--tile-6-bg); color: var(--tile-6-ink); }
+.fi-color[data-active="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--surface);
+  cursor: default;
+  opacity: 0.75;
+}
