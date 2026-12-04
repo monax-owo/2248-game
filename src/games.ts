@@ -37,6 +37,7 @@ import Klondike from "./pages/Klondike.js";
 import Spider from "./pages/Spider.js";
 import FreeCell from "./pages/FreeCell.js";
 import RushHour from "./pages/RushHour.js";
+import Tangram from "./pages/Tangram.js";
 
 export interface GameEntry {
   id: string;
@@ -283,5 +284,12 @@ export const GAMES: GameEntry[] = [
     description: "車をスライドさせて、赤い車を出口から出す渋滞パズル",
     path: "/rushhour",
     component: RushHour,
+  },
+  {
+    id: "tangram",
+    title: "タングラム",
+    description: "7つのピースをシルエットに合わせる、古典的な図形パズル",
+    path: "/tangram",
+    component: Tangram,
   },
 ];

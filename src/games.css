@@ -1755,3 +1755,45 @@ button.kl-slot { cursor: pointer; padding: 0; }
 .rh-c4 { background: var(--tile-5-bg); color: var(--tile-5-ink); }
 .rh-c5 { background: var(--tile-6-bg); color: var(--tile-6-ink); }
 .rh-stepbar { align-items: center; gap: var(--space-8); }
+
+/* ==========================================================
+   タングラム
+   ========================================================== */
+.tg-svg {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  aspect-ratio: 14 / 15;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tg-silhouette polygon {
+  fill: color-mix(in srgb, var(--ink) 62%, var(--board-bg));
+  stroke: none;
+}
+.tg-silhouette polygon.guide {
+  stroke: var(--board-bg);
+  stroke-width: 0.045;
+}
+.tg-trayline {
+  stroke: var(--line);
+  stroke-width: 0.045;
+  stroke-dasharray: 0.22 0.14;
+}
+.tg-piece {
+  stroke: var(--surface);
+  stroke-width: 0.045;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+.tg-piece.sel { stroke: var(--accent); stroke-width: 0.11; }
+.tg-piece.snapped { cursor: default; opacity: 0.96; }
+.tg-p0 { fill: var(--tile-1-bg); }
+.tg-p1 { fill: var(--tile-2-bg); }
+.tg-p2 { fill: var(--tile-3-bg); }
+.tg-p3 { fill: var(--tile-4-bg); }
+.tg-p4 { fill: var(--tile-5-bg); }
+.tg-p5 { fill: var(--tile-6-bg); }
+.tg-p6 { fill: var(--tile-7-bg, var(--tile-1-bg)); }
