@@ -5,6 +5,7 @@
 import type { Component } from "solid-js";
 import Game2248 from "./pages/Game2248.js";
 import Settings2248 from "./pages/Settings2248.js";
+import Circuit from "./pages/Circuit.js";
 
 export interface GameEntry {
   id: string;
@@ -27,5 +28,12 @@ export const GAMES: GameEntry[] = [
     settingsPath: "/2248/settings",
     component: Game2248,
     settingsComponent: Settings2248,
+  },
+  {
+    id: "circuit",
+    title: "Circuit",
+    description: "タイルを回して、電源からすべての配線に電気を通すパズル",
+    path: "/circuit",
+    component: Circuit,
   },
 ];
