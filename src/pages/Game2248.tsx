@@ -50,10 +50,9 @@ export default function Game2248() {
         <div
           class={["chain-preview", { show: previewView().show }]}
           id="chain-preview"
-          ref={function (el) { bindDom({ preview: el }); }}
         >
           <small>合計</small>
-          <span id="chain-preview-num" ref={function (el) { bindDom({ previewNum: el }); }}>{previewView().num}</span>
+          <span id="chain-preview-num">{previewView().num}</span>
         </div>
         <div
           class="board"
@@ -72,7 +71,6 @@ export default function Game2248() {
         <div
           class={["overlay", { show: overlayView().show }]}
           id="overlay"
-          ref={function (el) { bindDom({ overlay: el }); }}
         >
           <h2 id="overlay-title">{overlayView().title}</h2>
           <p id="overlay-text">{overlayView().text}</p>
