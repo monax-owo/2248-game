@@ -6,6 +6,7 @@ import type { Component } from "solid-js";
 import Game2248 from "./pages/Game2248.js";
 import Settings2248 from "./pages/Settings2248.js";
 import Circuit from "./pages/Circuit.js";
+import Tetris from "./pages/Tetris.js";
 
 export interface GameEntry {
   id: string;
@@ -35,5 +36,12 @@ export const GAMES: GameEntry[] = [
     description: "タイルを回して、電源からすべての配線に電気を通すパズル",
     path: "/circuit",
     component: Circuit,
+  },
+  {
+    id: "tetris",
+    title: "テトリス",
+    description: "落ちてくるブロックを並べて、横一列をそろえて消す",
+    path: "/tetris",
+    component: Tetris,
   },
 ];
