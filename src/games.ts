@@ -17,6 +17,7 @@ import Sokoban from "./pages/Sokoban.js";
 import Reversi from "./pages/Reversi.js";
 import Connect4 from "./pages/Connect4.js";
 import OneTouch from "./pages/OneTouch.js";
+import Snake from "./pages/Snake.js";
 
 export interface GameEntry {
   id: string;
@@ -123,5 +124,12 @@ export const GAMES: GameEntry[] = [
     description: "すべての線を一度ずつ辿るパズル（解ける形だけ生成）",
     path: "/onetouch",
     component: OneTouch,
+  },
+  {
+    id: "snake",
+    title: "スネーク",
+    description: "餌を食べて伸びる、クラシックなヘビゲーム",
+    path: "/snake",
+    component: Snake,
   },
 ];
