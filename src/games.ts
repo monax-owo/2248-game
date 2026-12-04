@@ -20,6 +20,7 @@ import OneTouch from "./pages/OneTouch.js";
 import Snake from "./pages/Snake.js";
 import Breakout from "./pages/Breakout.js";
 import Memory from "./pages/Memory.js";
+import Hanoi from "./pages/Hanoi.js";
 
 export interface GameEntry {
   id: string;
@@ -147,5 +148,12 @@ export const GAMES: GameEntry[] = [
     description: "カードをめくって同じ絵柄のペアをそろえる",
     path: "/memory",
     component: Memory,
+  },
+  {
+    id: "hanoi",
+    title: "ハノイの塔",
+    description: "円盤を全部別の棒へ移す、古典パズル",
+    path: "/hanoi",
+    component: Hanoi,
   },
 ];

@@ -781,3 +781,80 @@
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   cursor: default;
 }
+
+/* ==========================================================
+   ハノイの塔
+   ========================================================== */
+.hn-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hn-peg {
+  position: relative;
+  border: 1px solid var(--line);
+  background: var(--cell-bg);
+  border-radius: var(--radius);
+  height: 190px;
+  padding: 0;
+  cursor: pointer;
+  min-height: 0;
+}
+.hn-peg.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.hn-pole {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 5px;
+  height: 150px;
+  transform: translateX(-50%);
+  background: var(--ink-soft);
+  border-radius: 3px;
+  opacity: 0.55;
+}
+.hn-disks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.hn-disk {
+  display: block;
+  height: 24px;
+  line-height: 24px;
+  margin-top: 3px;
+  border-radius: var(--radius-pill);
+  color: var(--white);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.hn-d1 { background: var(--tile-2-bg); color: var(--tile-2-ink); }
+.hn-d2 { background: var(--tile-4-bg); color: var(--tile-4-ink); }
+.hn-d3 { background: var(--tile-1-bg); color: var(--tile-1-ink); }
+.hn-d4 { background: var(--tile-3-bg); color: var(--tile-3-ink); }
+.hn-d5 { background: var(--tile-6-bg); color: var(--tile-6-ink); }
+.hn-base {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 8px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ink-soft);
+  opacity: 0.55;
+}
