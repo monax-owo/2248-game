@@ -42,6 +42,7 @@ import Blackjack from "./pages/Blackjack.js";
 import Pyramid from "./pages/Pyramid.js";
 import Golf from "./pages/Golf.js";
 import Kakuro from "./pages/Kakuro.js";
+import Backgammon from "./pages/Backgammon.js";
 
 export interface GameEntry {
   id: string;
@@ -323,5 +324,12 @@ export const GAMES: GameEntry[] = [
     description: "ヒントの合計に合わせて、重複なく数字を入れるパズル（一意解保証）",
     path: "/kakuro",
     component: Kakuro,
+  },
+  {
+    id: "backgammon",
+    title: "バックギャモン",
+    description: "サイコロで駒を進め、15枚先に上げ切る CPU対戦ボードゲーム",
+    path: "/backgammon",
+    component: Backgammon,
   },
 ];
