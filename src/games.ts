@@ -13,6 +13,7 @@ import Sudoku from "./pages/Sudoku.js";
 import Nonogram from "./pages/Nonogram.js";
 import Fifteen from "./pages/Fifteen.js";
 import Game2048 from "./pages/Game2048.js";
+import Sokoban from "./pages/Sokoban.js";
 
 export interface GameEntry {
   id: string;
@@ -91,5 +92,12 @@ export const GAMES: GameEntry[] = [
     description: "タイルを滑らせて同じ数字を重ね、2048を目指す",
     path: "/2048",
     component: Game2048,
+  },
+  {
+    id: "sokoban",
+    title: "倉庫番",
+    description: "箱を押して、全部のゴールへ運ぶ",
+    path: "/sokoban",
+    component: Sokoban,
   },
 ];
