@@ -1656,3 +1656,31 @@ button.kl-slot { cursor: pointer; padding: 0; }
 }
 .sp-stockpile:first-child { margin-left: 0; }
 .sp-stocklabel { font-size: var(--fs-sm); font-weight: 700; }
+
+/* ==========================================================
+   フリーセル（8列・上部にフリーセルとホームセル）
+   ========================================================== */
+.fc-board { max-width: 640px; }
+.fc-top {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--space-6);
+  margin-bottom: var(--space-10);
+}
+.fc-tableau {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.kl-slot.blocked {
+  border-style: solid;
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--ink) 14%, var(--cell-bg)) 0 6px,
+    var(--cell-bg) 6px 12px
+  );
+  color: var(--ink-soft);
+}
+.kl-slot.free { color: var(--accent); border-color: var(--accent); }
+.fc-board .kl-cardbtn + .kl-cardbtn { margin-top: -58%; }
