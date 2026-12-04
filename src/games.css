@@ -635,3 +635,36 @@
   background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--tile-5-bg) 45%, var(--white)), var(--tile-5-bg) 72%);
   box-shadow: var(--shadow-sm);
 }
+
+/* ==========================================================
+   一筆書き
+   ========================================================== */
+.ot-svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.ot-edge {
+  stroke: var(--line);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.ot-edge.used {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+}
+.ot-node {
+  fill: var(--surface);
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+  cursor: pointer;
+}
+.ot-node.visited { fill: var(--accent-soft); }
+.ot-node.current {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
