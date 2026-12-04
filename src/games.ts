@@ -11,6 +11,7 @@ import Minesweeper from "./pages/Minesweeper.js";
 import LightsOut from "./pages/LightsOut.js";
 import Sudoku from "./pages/Sudoku.js";
 import Nonogram from "./pages/Nonogram.js";
+import Fifteen from "./pages/Fifteen.js";
 
 export interface GameEntry {
   id: string;
@@ -75,5 +76,12 @@ export const GAMES: GameEntry[] = [
     description: "数字をヒントにマスを塗って、模様を完成させる",
     path: "/nonogram",
     component: Nonogram,
+  },
+  {
+    id: "fifteen",
+    title: "15パズル",
+    description: "タイルをスライドさせて、数字を順番に並べる",
+    path: "/fifteen",
+    component: Fifteen,
   },
 ];
