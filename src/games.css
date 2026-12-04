@@ -1828,3 +1828,35 @@ button.kl-slot { cursor: pointer; padding: 0; }
 .bj-actions { display: flex; gap: var(--space-8); flex-wrap: wrap; align-items: center; }
 .bj-betrow { display: flex; gap: var(--space-8); align-items: center; flex-wrap: wrap; }
 .bj-betamount { font-weight: 800; font-size: var(--fs-panel-title); min-width: 3ch; text-align: center; }
+
+/* ==========================================================
+   ピラミッドソリティア
+   ========================================================== */
+.py-board {
+  --sol-red: #c8404f;
+  max-width: 600px;
+  margin: 0 auto;
+}
+:root[data-theme="neon"] .py-board { --sol-red: #ff7d8a; }
+.py-piles {
+  display: flex;
+  gap: var(--space-10);
+  align-items: flex-start;
+  margin-bottom: var(--space-14);
+}
+.py-piles .kl-pilebtn { flex: 0 0 54px; }
+.py-recycle { color: var(--ink-soft); font-size: var(--fs-sm); align-self: center; }
+.pyramid { display: flex; flex-direction: column; align-items: center; }
+.py-row { display: flex; gap: var(--space-4); justify-content: center; }
+.py-row + .py-row { margin-top: -14px; }
+.py-cardbtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  flex: 0 0 46px;
+  display: block;
+}
+.py-blank { flex: 0 0 46px; display: block; aspect-ratio: 5 / 7; }
+.py-covered { filter: brightness(0.78); }
