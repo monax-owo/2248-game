@@ -36,6 +36,7 @@ import Invaders from "./pages/Invaders.js";
 import Klondike from "./pages/Klondike.js";
 import Spider from "./pages/Spider.js";
 import FreeCell from "./pages/FreeCell.js";
+import RushHour from "./pages/RushHour.js";
 
 export interface GameEntry {
   id: string;
@@ -275,5 +276,12 @@ export const GAMES: GameEntry[] = [
     description: "フリーセルを作業場に、全部のカードをホームセルへ集めるソリティア",
     path: "/freecell",
     component: FreeCell,
+  },
+  {
+    id: "rushhour",
+    title: "ラッシュアワー",
+    description: "車をスライドさせて、赤い車を出口から出す渋滞パズル",
+    path: "/rushhour",
+    component: RushHour,
   },
 ];
