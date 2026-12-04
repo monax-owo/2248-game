@@ -1,0 +1,31 @@
+// ゲームレジストリ
+// ハブの一覧カードとルート定義はここから生成される。
+// ゲーム追加 = この配列に1件追加（コンポーネントを指定）するだけで、
+// ルートは router.ts 側が path / settingsPath から自動で張る。
+import type { Component } from "solid-js";
+import Game2248 from "./pages/Game2248.js";
+import Settings2248 from "./pages/Settings2248.js";
+
+export interface GameEntry {
+  id: string;
+  title: string;
+  description: string;
+  /** ゲーム画面のパス */
+  path: string;
+  /** 設定画面のパス（設定画面を持つゲームのみ） */
+  settingsPath?: string;
+  component: Component;
+  settingsComponent?: Component;
+}
+
+export const GAMES: GameEntry[] = [
+  {
+    id: "2248",
+    title: "2248",
+    description: "同じ数字をつないで、大きな数字を作るパズル",
+    path: "/2248",
+    settingsPath: "/2248/settings",
+    component: Game2248,
+    settingsComponent: Settings2248,
+  },
+];
