@@ -5,110 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>2248パズルゲーム</title>
-
-    <!-- ============================================================
-         DESIGN TOKENS
-         色・角丸・影・余白はここだけ変えれば全体の見た目が変わります。
-         ============================================================ -->
-
-    <!-- ============================================================
-         BASE
-         ============================================================ -->
-
-    <!-- ============================================================
-         COMPONENT: Header / Title
-         ============================================================ -->
-
-    <!-- ============================================================
-         COMPONENT: Stat cards（スコア表示）
-         ============================================================ -->
-
-    <!-- ============================================================
-         COMPONENT: Buttons
-         ============================================================ -->
-
-    <!-- ============================================================
-         COMPONENT: Board + Tile（盤面とタイル）
-         タイルの色は JS 側の THEME.tileThemes（テーマ別・指数→色）から
-         --tile-bg / --tile-ink として渡されます。
-         ============================================================ -->
-
-    <!-- ============================================================
-         COMPONENT: Overlay（勝利 / ゲームオーバー）
-         ============================================================ -->
-
-    <!-- ============================================================
-         COMPONENT: Panel（遊び方・設定などのカード）
-         ============================================================ -->
-
-    <!-- ============================================================
-         COMPONENT: Setting rows（設定フォーム）
-         ============================================================ -->
-
+    <title>パズルハブ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
   </head>
 
   <body>
-    <main class="page">
-
-      <!-- COMPONENT: Header -->
-      <header class="game-head">
-        <h1>2248</h1>
-        <p>同じ数字をつないで、大きな数字を作るパズル</p>
-      </header>
-
-      <!-- COMPONENT: Stats -->
-      <section class="stats" aria-label="スコア">
-        <div class="stat"><div class="label">スコア</div><div class="value" id="stat-score">0</div></div>
-        <div class="stat"><div class="label">ベスト</div><div class="value" id="stat-best">0</div></div>
-        <div class="stat"><div class="label">最大タイル</div><div class="value" id="stat-max">0</div></div>
-      </section>
-
-      <!-- COMPONENT: Board -->
-      <div class="board-wrap" id="board-wrap">
-        <div class="chain-preview" id="chain-preview"><small>合計</small><span id="chain-preview-num">0</span></div>
-        <div class="board" id="board" aria-label="ゲーム盤面"></div>
-        <svg class="chain-line" id="chain-line" aria-hidden="true"><polyline id="chain-polyline" points="" /></svg>
-
-        <!-- COMPONENT: Overlay -->
-        <div class="overlay" id="overlay">
-          <h2 id="overlay-title">ゲームオーバー</h2>
-          <p id="overlay-text"></p>
-          <div class="row">
-            <button class="btn" id="overlay-continue" type="button">続ける</button>
-            <button class="btn btn--primary" id="overlay-restart" type="button">新しいゲーム</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- COMPONENT: Toolbar -->
-      <div class="toolbar">
-        <button class="btn" id="btn-undo" type="button">↩ 1手戻す</button>
-        <button class="btn btn--primary" id="btn-new" type="button">新しいゲーム</button>
-      </div>
-
-      <!-- COMPONENT: How to play -->
-      <details class="panel">
-        <summary>遊び方 <span class="chev">▼</span></summary>
-        <div class="body">
-          <p><strong>同じ数字のタイルを2つ以上</strong>、なぞってつなげると合体し、合計以上の2の累乗タイルになります（例：2＋2＋4 → 8）。</p>
-          <p>つなげた先では、<strong>同じ数字か、その2倍の数字</strong>へ進めます（例：2→2→4→8→16）。上下左右と斜め、すべての方向に進めます（設定で変更可）。</p>
-          <p>指を離すと合体し、空いた場所に新しいタイルが落ちてきます。つなげる組み合わせがなくなったらゲームオーバーです。</p>
-          <p><strong>タイルの見分け方：</strong>配色はパステル基調のまま、カラーユニバーサルデザインに基づき、隣り合う数字で色相と明るさを大きく変えています。さらに色だけに頼らず、数字ごとに<strong>模様（無地・斜線・ドット・逆斜線）と細い輪郭</strong>でも区別できます（設定でオフ可）。配色は設定の「テーマ」で<strong>パステル／ネオン</strong>を切り替えられます。ネオンテーマでは模様の代わりに、<strong>チューブ枠・数字グロー・LEDレベルバー・コーナーライト・パルスリング</strong>といった発光パターンで区別でき、設定で1つずつオン／オフできます。ネオンではタイルの<strong>面自体が中心の明るい同色相グラデーションと内側グローで発光</strong>し、数字のグリフも白に近い芯と3層のグローで光ります。背景に落ちる光は盤面全体で1層だけにまとめ、そこで色が混ざり合う軽量な作りにしています。</p>
-          <div class="legend" id="tile-legend" aria-label="タイルの色見本"></div>
-        </div>
-      </details>
-
-      <!-- COMPONENT: Settings -->
-      <details class="panel" id="settings-panel" open>
-        <summary>ゲーム設定 <span class="chev">▼</span></summary>
-        <div class="body" id="settings-body"><!-- 設定項目は JS の SETTINGS 定義から生成されます --></div>
-      </details>
-
-    </main>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="app"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

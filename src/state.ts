@@ -183,10 +183,33 @@ export const state: GameState = {
   over: false
 };
 
-export const boardEl = document.getElementById("board")!;
-export const wrapEl = document.getElementById("board-wrap")!;
-export const previewEl = document.getElementById("chain-preview")!;
-export const previewNumEl = document.getElementById("chain-preview-num")!;
-export const polylineEl = document.getElementById("chain-polyline")!;
-export const overlayEl = document.getElementById("overlay")!;
+/* 共有DOM参照。
+   旧構成ではモジュール読み込み時に getElementById で確定していたが、
+   Solid 版では画面コンポーネントがマウント時に bindDom で登録する。
+   盤面まわりの要素はゲーム画面にしか存在しないため、参照側は
+   ゲーム画面のマウント後にだけ触ること（drawChainLine は未登録時は何もしない）。 */
+export let boardEl: HTMLElement;
+export let wrapEl: HTMLElement;
+export let previewEl: HTMLElement;
+export let previewNumEl: HTMLElement;
+export let polylineEl: HTMLElement;
+export let overlayEl: HTMLElement;
 export const tileEls: HTMLElement[][] = []; // grid と対応する DOM
+
+export interface DomRefs {
+  board?: HTMLElement;
+  wrap?: HTMLElement;
+  preview?: HTMLElement;
+  previewNum?: HTMLElement;
+  polyline?: SVGPolylineElement;
+  overlay?: HTMLElement;
+}
+
+export function bindDom(refs: DomRefs): void {
+  if (refs.board) boardEl = refs.board;
+  if (refs.wrap) wrapEl = refs.wrap;
+  if (refs.preview) previewEl = refs.preview;
+  if (refs.previewNum) previewNumEl = refs.previewNum;
+  if (refs.polyline) polylineEl = refs.polyline as unknown as HTMLElement;
+  if (refs.overlay) overlayEl = refs.overlay;
+}
