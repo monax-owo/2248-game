@@ -1461,3 +1461,28 @@
   cursor: pointer;
 }
 .dm-pad button:active { background: var(--accent-soft); }
+
+/* ==========================================================
+   アステロイド
+   ========================================================== */
+.as-pad {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: var(--space-12);
+}
+.as-pad button {
+  min-width: 60px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.as-pad button:active { background: var(--accent-soft); }
