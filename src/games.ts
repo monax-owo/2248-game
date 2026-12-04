@@ -30,6 +30,7 @@ import Typing from "./pages/Typing.js";
 import Mahjong from "./pages/Mahjong.js";
 import Wordle from "./pages/Wordle.js";
 import Pong from "./pages/Pong.js";
+import DotMaze from "./pages/DotMaze.js";
 
 export interface GameEntry {
   id: string;
@@ -227,5 +228,12 @@ export const GAMES: GameEntry[] = [
     description: "左パドルで打ち返す、CPU対戦の元祖ボールゲーム",
     path: "/pong",
     component: Pong,
+  },
+  {
+    id: "dotmaze",
+    title: "ドットイート",
+    description: "迷路のドットを全部食べる、ゴースト回避アクションパズル",
+    path: "/dotmaze",
+    component: DotMaze,
   },
 ];

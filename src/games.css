@@ -1385,3 +1385,79 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* ==========================================================
+   ドットイート
+   ========================================================== */
+.dm-board {
+  --dm-player: #e3b505;
+  --dm-g0: #e2483d;
+  --dm-g1: #e88bb0;
+  --dm-g2: #3fb6c9;
+  --dm-g3: #e09526;
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  max-width: 510px;
+  margin: 0 auto;
+  background: var(--board-bg);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dm-cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dm-cell.wall {
+  background: color-mix(in srgb, var(--accent) 38%, var(--board-bg));
+  border-radius: 2px;
+}
+.dm-dot {
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  opacity: 0.8;
+}
+.dm-player {
+  position: absolute;
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  background: var(--dm-player);
+  z-index: 2;
+}
+.dm-ghost {
+  position: absolute;
+  width: 84%;
+  height: 84%;
+  border-radius: 46% 46% 12% 12%;
+  z-index: 2;
+}
+.dm-ghost.g0 { background: var(--dm-g0); }
+.dm-ghost.g1 { background: var(--dm-g1); }
+.dm-ghost.g2 { background: var(--dm-g2); }
+.dm-ghost.g3 { background: var(--dm-g3); }
+.dm-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  gap: 6px;
+  justify-content: center;
+  margin-top: var(--space-12);
+}
+.dm-pad button {
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+.dm-pad button:active { background: var(--accent-soft); }
