@@ -35,6 +35,7 @@ import Asteroids from "./pages/Asteroids.js";
 import Invaders from "./pages/Invaders.js";
 import Klondike from "./pages/Klondike.js";
 import Spider from "./pages/Spider.js";
+import FreeCell from "./pages/FreeCell.js";
 
 export interface GameEntry {
   id: string;
@@ -267,5 +268,12 @@ export const GAMES: GameEntry[] = [
     description: "同じ絵柄で K から A をそろえて回収する、104枚のソリティア",
     path: "/spider",
     component: Spider,
+  },
+  {
+    id: "freecell",
+    title: "フリーセル",
+    description: "フリーセルを作業場に、全部のカードをホームセルへ集めるソリティア",
+    path: "/freecell",
+    component: FreeCell,
   },
 ];
