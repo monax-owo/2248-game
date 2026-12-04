@@ -962,3 +962,61 @@
   border-color: transparent;
   cursor: default;
 }
+
+/* ==========================================================
+   ペグソリティア
+   ========================================================== */
+.ps-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--gap);
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.ps-cell {
+  aspect-ratio: 1 / 1;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  cursor: pointer;
+}
+.ps-cell.invalid {
+  cursor: default;
+  pointer-events: none;
+}
+.ps-hole {
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: var(--cell-bg);
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--ink) 35%, transparent);
+  display: block;
+}
+.ps-peg {
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%,
+    color-mix(in srgb, var(--tile-6-bg) 40%, var(--white)),
+    var(--tile-6-bg) 75%);
+  border: 1px solid color-mix(in srgb, var(--tile-6-ink) 40%, transparent);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--ink) 30%, transparent);
+  display: block;
+}
+.ps-cell.selected .ps-peg {
+  box-shadow: 0 0 0 3px var(--accent), 0 2px 5px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.ps-cell.target .ps-hole {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent);
+  width: 44%;
+  height: 44%;
+}

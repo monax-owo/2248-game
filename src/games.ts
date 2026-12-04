@@ -23,6 +23,7 @@ import Memory from "./pages/Memory.js";
 import Hanoi from "./pages/Hanoi.js";
 import FloodIt from "./pages/FloodIt.js";
 import SameGame from "./pages/SameGame.js";
+import PegSolitaire from "./pages/PegSolitaire.js";
 
 export interface GameEntry {
   id: string;
@@ -171,5 +172,12 @@ export const GAMES: GameEntry[] = [
     description: "同色の塊を消して落下させ、できるだけ全部消す",
     path: "/samegame",
     component: SameGame,
+  },
+  {
+    id: "pegsolitaire",
+    title: "ペグソリティア",
+    description: "ペグを跳び越えて取り除き、最後の1個を目指す",
+    path: "/pegsolitaire",
+    component: PegSolitaire,
   },
 ];
