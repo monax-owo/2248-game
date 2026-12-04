@@ -1,5 +1,6 @@
 // 座標換算（元コードから逐語移植。換算式は変更していない）
 import { settings, boardEl, wrapEl } from "./state.js";
+import type { ChainPoint } from "./state.js";
 
 /* ==========================================================
    チェーン（なぞり）操作
@@ -14,8 +15,18 @@ import { settings, boardEl, wrapEl } from "./state.js";
    盤面の実寸（矩形・padding・gap・列数/行数）から割り出す幾何計算に
    統一し、指の位置・タイル判定・線の座標を同じ原点でそろえる。
    隙間は中点で隣のタイルに割り当てるので、隙間上でも判定が途切れない */
-var metricsCache = null;
-export function boardMetrics() {
+export interface BoardMetrics {
+  rect: DOMRect;
+  padL: number;
+  padT: number;
+  gapX: number;
+  gapY: number;
+  cellW: number;
+  cellH: number;
+}
+
+var metricsCache: BoardMetrics | null = null;
+export function boardMetrics(): BoardMetrics {
   var rect = boardEl.getBoundingClientRect();
   if (metricsCache &&
       metricsCache.rect.left === rect.left && metricsCache.rect.top === rect.top &&
@@ -38,7 +49,7 @@ export function boardMetrics() {
   return metricsCache;
 }
 
-export function tileFromPoint(x, y) {
+export function tileFromPoint(x: number, y: number): ChainPoint | null {
   var m = boardMetrics();
   var lx = x - m.rect.left - m.padL;
   var ly = y - m.rect.top - m.padT;
@@ -55,7 +66,7 @@ export function tileFromPoint(x, y) {
 
 /* タイル中心の座標（board-wrap 左上を原点とする SVG 用）。
    変形前のレイアウト寸法から出すので、scale 中でも中心は動かない */
-export function tileCenter(r, c) {
+export function tileCenter(r: number, c: number): { x: number; y: number } {
   var m = boardMetrics();
   var wrapRect = wrapEl.getBoundingClientRect();
   return {
@@ -64,5 +75,5 @@ export function tileCenter(r, c) {
   };
 }
 
-// buildBoard（ui.js）からキャッシュを破棄するための最小限の追加
-export function invalidateMetrics() { metricsCache = null; }
+// buildBoard（ui.ts）からキャッシュを破棄するための最小限の追加
+export function invalidateMetrics(): void { metricsCache = null; }

@@ -2,11 +2,14 @@
 import { settings } from "./state.js";
 
 /* ---------- サウンド（WebAudio の短いトーン） ---------- */
-var audioCtx = null;
-export function beep(freq, dur) {
+var audioCtx: AudioContext | null = null;
+export function beep(freq: number, dur: number): void {
   if (!settings.sound) return;
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var AC = window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
     if (audioCtx.state === "suspended") audioCtx.resume();
     var osc = audioCtx.createOscillator();
     var gain = audioCtx.createGain();

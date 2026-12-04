@@ -6,10 +6,10 @@ import { updateChainUI, drawChainLine, inChain } from "./ui.js";
 import { beep } from "./audio.js";
 
 /* ドラッグ中の指の位置（クライアント座標）。軌跡の末端を指に追随させる */
-export let pointerPos = null;
+export let pointerPos: { x: number; y: number } | null = null;
 
 export let dragging = false;
-function processDragPoint(x, y) {
+function processDragPoint(x: number, y: number): void {
   pointerPos = { x: x, y: y };
   var pos = tileFromPoint(x, y);
   if (!pos) { drawChainLine(); return; }
@@ -34,7 +34,7 @@ function processDragPoint(x, y) {
     drawChainLine();
   }
 }
-export function initInput() {
+export function initInput(): void {
   boardEl.addEventListener("pointerdown", function (e) {
     if (state.over) return;
     var pos = tileFromPoint(e.clientX, e.clientY);
@@ -52,13 +52,13 @@ export function initInput() {
     if (!dragging) return;
     // 速くなぞるとイベントが間引かれ、途中のタイルを取りこぼす。
     // 合体済みイベントをすべて通して軌跡どおりに判定する
-    var evts = (typeof e.getCoalescedEvents === "function") ? e.getCoalescedEvents() : [];
+    var evts: PointerEvent[] = (typeof e.getCoalescedEvents === "function") ? e.getCoalescedEvents() : [];
     if (!evts || evts.length === 0) evts = [e];
     for (var i = 0; i < evts.length; i++) {
       processDragPoint(evts[i].clientX, evts[i].clientY);
     }
   });
-  function endDrag() {
+  function endDrag(): void {
     if (!dragging) return;
     dragging = false;
     pointerPos = null;

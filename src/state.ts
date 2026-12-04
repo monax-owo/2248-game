@@ -1,12 +1,73 @@
 // 状態・設定定義・テーマ・共有DOM参照（元 index.html のスクリプトから分割）
 
+/* ---------- 型定義 ---------- */
+export type SettingValue = string | number | boolean;
+
+export interface SettingOptionObject { value: SettingValue; label: string; }
+export type SettingOption = number | string | SettingOptionObject;
+
+export interface SettingDef {
+  key: string;
+  name: string;
+  desc: string;
+  type: "select" | "toggle";
+  valueType?: "string";
+  options?: SettingOption[];
+  defaultValue: SettingValue;
+  appliesImmediately?: boolean;
+}
+
+/* 設定ストアの形（SETTINGS の key と対応） */
+export interface Settings {
+  theme: string;
+  cols: number;
+  rows: number;
+  diagonal: boolean;
+  doubleStep: boolean;
+  initMax: number;
+  spawnMin: number;
+  spawnMax: number;
+  target: number;
+  undoLimit: number;
+  pattern: boolean;
+  neonTube: boolean;
+  neonNumGlow: boolean;
+  neonLed: boolean;
+  neonCorner: boolean;
+  neonPulse: boolean;
+  animation: boolean;
+  sound: boolean;
+}
+
+export interface ChainPoint { r: number; c: number; }
+
+export interface HistorySnapshot { grid: number[][]; score: number; }
+
+export interface GameState {
+  grid: number[][];          // 指数（2^e）の2次元配列。0 は空き
+  score: number;
+  best: number;
+  moves: number;
+  undoLeft: number;
+  history: HistorySnapshot[];  // アンドゥ用スナップショット
+  chain: ChainPoint[];         // 現在のチェーン
+  won: boolean;
+  over: boolean;
+}
+
+/* renderTiles へ渡すアニメーション指定 */
+export interface AnimInfo {
+  spawn?: Record<string, boolean>;
+  mergedAt?: ChainPoint | null;
+}
+
 /* ==========================================================
    SETTINGS — ゲーム設定の定義
    設定項目を増やすときは、ここに1エントリ追加するだけです。
    type: "select" | "toggle"
    appliesImmediately: true のものは新規ゲームなしで反映されます。
    ========================================================== */
-export const SETTINGS = [
+export const SETTINGS: SettingDef[] = [
   {
     key: "theme", name: "テーマ", desc: "UIとタイルの配色セット（パステル基調／ネオン）",
     type: "select", valueType: "string",
@@ -101,14 +162,16 @@ export const SETTINGS = [
 /* ==========================================================
    設定ストア（メモリ内のみ保持）
    ========================================================== */
-export const settings = {};
-SETTINGS.forEach(function (s) { settings[s.key] = s.defaultValue; });
+export const settings = {} as Settings;
+SETTINGS.forEach(function (s) {
+  (settings as unknown as Record<string, SettingValue>)[s.key] = s.defaultValue;
+});
 
 /* ==========================================================
    ゲーム状態
    grid: 指数（2^e）の2次元配列。0 は空き。
    ========================================================== */
-export const state = {
+export const state: GameState = {
   grid: [],
   score: 0,
   best: 0,
@@ -120,10 +183,10 @@ export const state = {
   over: false
 };
 
-export const boardEl = document.getElementById("board");
-export const wrapEl = document.getElementById("board-wrap");
-export const previewEl = document.getElementById("chain-preview");
-export const previewNumEl = document.getElementById("chain-preview-num");
-export const polylineEl = document.getElementById("chain-polyline");
-export const overlayEl = document.getElementById("overlay");
-export const tileEls = []; // grid と対応する DOM
+export const boardEl = document.getElementById("board")!;
+export const wrapEl = document.getElementById("board-wrap")!;
+export const previewEl = document.getElementById("chain-preview")!;
+export const previewNumEl = document.getElementById("chain-preview-num")!;
+export const polylineEl = document.getElementById("chain-polyline")!;
+export const overlayEl = document.getElementById("overlay")!;
+export const tileEls: HTMLElement[][] = []; // grid と対応する DOM

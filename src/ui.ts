@@ -1,5 +1,6 @@
 // 描画・設定UI・凡例・オーバーレイ（元コードから逐語移植）
 import { SETTINGS, settings, state, boardEl, wrapEl, previewEl, previewNumEl, polylineEl, overlayEl, tileEls } from "./state.js";
+import type { AnimInfo, SettingDef, SettingOption, SettingValue } from "./state.js";
 import { valueOf, resultExpFor, chainSum, newGame } from "./engine.js";
 import { tileCenter, invalidateMetrics } from "./geometry.js";
 import { dragging, pointerPos } from "./input.js";
@@ -7,7 +8,7 @@ import { dragging, pointerPos } from "./input.js";
 /* ==========================================================
    COMPONENT: Board / Tile の描画
    ========================================================== */
-export function buildBoard() {
+export function buildBoard(): void {
   invalidateMetrics();
   boardEl.innerHTML = "";
   tileEls.length = 0; // tileEls は共有配列のため再代入せず空にする
@@ -17,8 +18,8 @@ export function buildBoard() {
     for (var c = 0; c < settings.cols; c++) {
       var el = document.createElement("div");
       el.className = "tile";
-      el.dataset.r = r;
-      el.dataset.c = c;
+      el.dataset.r = String(r);
+      el.dataset.c = String(c);
       var num = document.createElement("span");
       num.className = "num";
       el.appendChild(num);
@@ -35,12 +36,12 @@ export function buildBoard() {
   }
 }
 
-export function renderTiles(anim) {
+export function renderTiles(anim: AnimInfo | null): void {
   for (var r = 0; r < settings.rows; r++) {
     for (var c = 0; c < settings.cols; c++) {
       var exp = state.grid[r][c];
       var el = tileEls[r][c];
-      var numEl = el.querySelector(".num");
+      var numEl = el.querySelector(".num") as HTMLElement;
       el.classList.remove("spawn", "merged");
       if (exp > 0) {
         var v = valueOf(exp);
@@ -49,16 +50,16 @@ export function renderTiles(anim) {
         el.dataset.exp = String((exp - 1) % 12 + 1);
         // 模様は指数の4種サイクル（隣同士は必ず違う模様になる）
         el.dataset.pattern = String((exp - 1) % 4);
-        el.dataset.digits = String(v).length;
+        el.dataset.digits = String(String(v).length);
         // ネオン発光パターン用の位情報（tier=大まかな位、cstage=周期）
         el.dataset.tier = String(exp <= 4 ? 1 : exp <= 8 ? 2 : 3);
         el.dataset.cstage = String((exp - 1) % 4 + 1);
         // LEDレベルバー: 本数＝指数（最大12本）
-        var ledsEl = el.querySelector(".leds");
+        var ledsEl = el.querySelector(".leds") as HTMLElement;
         ledsEl.innerHTML = "";
         var barCount = Math.min(exp, 12);
         for (var b = 0; b < barCount; b++) ledsEl.appendChild(document.createElement("i"));
-        numEl.textContent = v;
+        numEl.textContent = String(v);
         if (anim && anim.spawn && anim.spawn[r + "," + c]) el.classList.add("spawn");
         if (anim && anim.mergedAt && anim.mergedAt.r === r && anim.mergedAt.c === c) {
           el.classList.add("merged");
@@ -80,29 +81,29 @@ export function renderTiles(anim) {
         delete el.dataset.pattern;
         delete el.dataset.tier;
         delete el.dataset.cstage;
-        el.querySelector(".leds").innerHTML = "";
+        (el.querySelector(".leds") as HTMLElement).innerHTML = "";
         numEl.textContent = "";
       }
     }
   }
 }
 
-export function renderStats() {
-  document.getElementById("stat-score").textContent = state.score.toLocaleString();
-  document.getElementById("stat-best").textContent = state.best.toLocaleString();
+export function renderStats(): void {
+  document.getElementById("stat-score")!.textContent = state.score.toLocaleString();
+  document.getElementById("stat-best")!.textContent = state.best.toLocaleString();
   var max = 0;
   state.grid.forEach(function (row) {
     row.forEach(function (e) { if (e > max) max = e; });
   });
-  document.getElementById("stat-max").textContent = max ? valueOf(max).toLocaleString() : "0";
-  var undoBtn = document.getElementById("btn-undo");
+  document.getElementById("stat-max")!.textContent = max ? valueOf(max).toLocaleString() : "0";
+  var undoBtn = document.getElementById("btn-undo") as HTMLButtonElement;
   undoBtn.disabled = state.history.length === 0 || state.undoLeft === 0;
   undoBtn.textContent = settings.undoLimit === -1
     ? "↩ 1手戻す"
     : "↩ 1手戻す（残り" + Math.max(state.undoLeft, 0) + "）";
 }
 
-export function drawChainLine() {
+export function drawChainLine(): void {
   if (state.chain.length === 0) {
     polylineEl.setAttribute("points", "");
     return;
@@ -118,14 +119,14 @@ export function drawChainLine() {
   polylineEl.setAttribute("points", pts.length > 1 ? pts.join(" ") : "");
 }
 
-export function inChain(r, c) {
+export function inChain(r: number, c: number): number {
   for (var i = 0; i < state.chain.length; i++) {
     if (state.chain[i].r === r && state.chain[i].c === c) return i;
   }
   return -1;
 }
 
-export function updateChainUI() {
+export function updateChainUI(): void {
   // タイルのハイライト
   for (var r = 0; r < settings.rows; r++) {
     for (var c = 0; c < settings.cols; c++) {
@@ -151,26 +152,26 @@ export function updateChainUI() {
 /* ==========================================================
    COMPONENT: Overlay
    ========================================================== */
-export function showOverlay(title, text, canContinue) {
-  document.getElementById("overlay-title").textContent = title;
-  document.getElementById("overlay-text").textContent = text;
-  document.getElementById("overlay-continue").style.display = canContinue ? "" : "none";
+export function showOverlay(title: string, text: string, canContinue: boolean): void {
+  document.getElementById("overlay-title")!.textContent = title;
+  document.getElementById("overlay-text")!.textContent = text;
+  document.getElementById("overlay-continue")!.style.display = canContinue ? "" : "none";
   overlayEl.classList.add("show");
 }
-export function hideOverlay() { overlayEl.classList.remove("show"); }
+export function hideOverlay(): void { overlayEl.classList.remove("show"); }
 
 /* ==========================================================
    COMPONENT: Settings（SETTINGS 定義からフォームを生成）
    ========================================================== */
-export function optionLabel(s, opt) {
+export function optionLabel(s: SettingDef, opt: SettingOption): string {
   return (opt && typeof opt === "object") ? opt.label : String(opt);
 }
-export function optionValue(opt) {
+export function optionValue(opt: SettingOption): SettingValue {
   return (opt && typeof opt === "object") ? opt.value : opt;
 }
 
-export function buildSettings() {
-  var body = document.getElementById("settings-body");
+export function buildSettings(): void {
+  var body = document.getElementById("settings-body")!;
   body.innerHTML = "";
 
   SETTINGS.forEach(function (s) {
@@ -192,15 +193,15 @@ export function buildSettings() {
     if (s.type === "select") {
       var sel = document.createElement("select");
       sel.setAttribute("aria-label", s.name);
-      s.options.forEach(function (opt) {
+      (s.options ?? []).forEach(function (opt) {
         var o = document.createElement("option");
-        o.value = optionValue(opt);
+        o.value = String(optionValue(opt));
         o.textContent = optionLabel(s, opt);
-        if (optionValue(opt) === settings[s.key]) o.selected = true;
+        if (optionValue(opt) === settings[s.key as keyof typeof settings]) o.selected = true;
         sel.appendChild(o);
       });
       sel.addEventListener("change", function () {
-        settings[s.key] = s.valueType === "string" ? sel.value : Number(sel.value);
+        (settings as unknown as Record<string, SettingValue>)[s.key] = s.valueType === "string" ? sel.value : Number(sel.value);
         onSettingChanged(s);
       });
       row.appendChild(sel);
@@ -209,10 +210,10 @@ export function buildSettings() {
       label.className = "switch";
       var input = document.createElement("input");
       input.type = "checkbox";
-      input.checked = !!settings[s.key];
+      input.checked = !!settings[s.key as keyof typeof settings];
       input.setAttribute("aria-label", s.name);
       input.addEventListener("change", function () {
-        settings[s.key] = input.checked;
+        (settings as unknown as Record<string, SettingValue>)[s.key] = input.checked;
         onSettingChanged(s);
       });
       label.appendChild(input);
@@ -234,13 +235,13 @@ export function buildSettings() {
   body.appendChild(apply);
 }
 
-export function applyTheme() {
+export function applyTheme(): void {
   // テーマ切替はルート要素（html）の data-theme 属性ひとつで決まる
   document.documentElement.dataset.theme = settings.theme;
 }
 
 /* ネオン発光パターンのオン／オフを body クラスへ反映（CSS側で出し分ける） */
-export function applyFxClasses() {
+export function applyFxClasses(): void {
   var b = document.documentElement;
   b.classList.toggle("fx-tube", !!settings.neonTube);
   b.classList.toggle("fx-numglow", !!settings.neonNumGlow);
@@ -249,7 +250,7 @@ export function applyFxClasses() {
   b.classList.toggle("fx-pulse", !!settings.neonPulse);
 }
 
-export function onSettingChanged(s) {
+export function onSettingChanged(s: SettingDef): void {
   if (s.key === "theme") {
     applyTheme();
     renderTiles(null);
@@ -274,7 +275,7 @@ export function onSettingChanged(s) {
 /* ==========================================================
    COMPONENT: Legend（タイル凡例。色は CSS パレット変数から）
    ========================================================== */
-export function buildLegend() {
+export function buildLegend(): void {
   var legend = document.getElementById("tile-legend");
   if (!legend) return;
   legend.innerHTML = "";

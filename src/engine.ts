@@ -1,18 +1,19 @@
 // ゲームロジック（元コードから逐語移植。アルゴリズムは変更していない）
 import { settings, state } from "./state.js";
+import type { ChainPoint } from "./state.js";
 import { buildBoard, renderTiles, renderStats, updateChainUI, showOverlay, hideOverlay } from "./ui.js";
 import { beep } from "./audio.js";
 
 /* ---------- ユーティリティ ---------- */
-export function valueOf(exp) { return Math.pow(2, exp); }
-export function expOfValue(v) { return Math.round(Math.log2(v)); }
-export function resultExpFor(sum) {
+export function valueOf(exp: number): number { return Math.pow(2, exp); }
+export function expOfValue(v: number): number { return Math.round(Math.log2(v)); }
+export function resultExpFor(sum: number): number {
   var e = Math.ceil(Math.log2(sum));
   return Math.max(e, 1);
 }
-export function weightedExp(minExp, maxExp) {
+export function weightedExp(minExp: number, maxExp: number): number {
   // 小さい数字ほど出やすい重み付き抽選
-  var pool = [];
+  var pool: number[] = [];
   for (var e = minExp; e <= maxExp; e++) {
     var w = maxExp - e + 1;
     for (var i = 0; i < w * w; i++) pool.push(e);
@@ -23,10 +24,10 @@ export function weightedExp(minExp, maxExp) {
 /* ==========================================================
    ゲームロジック
    ========================================================== */
-export function newGame() {
+export function newGame(): void {
   state.grid = [];
   for (var r = 0; r < settings.rows; r++) {
-    var row = [];
+    var row: number[] = [];
     for (var c = 0; c < settings.cols; c++) {
       row.push(weightedExp(expOfValue(settings.spawnMin), expOfValue(settings.initMax)));
     }
@@ -46,10 +47,10 @@ export function newGame() {
   updateChainUI();
 }
 
-export function neighbors(r, c) {
+export function neighbors(r: number, c: number): number[][] {
   var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
   if (settings.diagonal) dirs = dirs.concat([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
-  var out = [];
+  var out: number[][] = [];
   dirs.forEach(function (d) {
     var nr = r + d[0], nc = c + d[1];
     if (nr >= 0 && nr < settings.rows && nc >= 0 && nc < settings.cols) out.push([nr, nc]);
@@ -57,7 +58,7 @@ export function neighbors(r, c) {
   return out;
 }
 
-export function canExtend(chain, r, c) {
+export function canExtend(chain: ChainPoint[], r: number, c: number): boolean {
   if (chain.length === 0) return true;
   var last = chain[chain.length - 1];
   if (Math.abs(last.r - r) > 1 || Math.abs(last.c - c) > 1) return false;
@@ -70,11 +71,11 @@ export function canExtend(chain, r, c) {
   return false;
 }
 
-export function chainSum(chain) {
+export function chainSum(chain: ChainPoint[]): number {
   return chain.reduce(function (acc, p) { return acc + valueOf(state.grid[p.r][p.c]); }, 0);
 }
 
-export function hasAnyMove() {
+export function hasAnyMove(): boolean {
   for (var r = 0; r < settings.rows; r++) {
     for (var c = 0; c < settings.cols; c++) {
       var ns = neighbors(r, c);
@@ -86,7 +87,7 @@ export function hasAnyMove() {
   return false;
 }
 
-export function commitChain() {
+export function commitChain(): void {
   var chain = state.chain;
   if (chain.length < 2) { state.chain = []; updateChainUI(); return; }
 
@@ -108,15 +109,15 @@ export function commitChain() {
   if (state.score > state.best) state.best = state.score;
 
   // 重力＋新規タイル補充
-  var spawned = {};
+  var spawned: Record<string, boolean> = {};
   for (var c = 0; c < settings.cols; c++) {
-    var stack = [];
+    var stack: number[] = [];
     for (var r = settings.rows - 1; r >= 0; r--) {
       if (state.grid[r][c] > 0) stack.push(state.grid[r][c]);
     }
     for (var rr = settings.rows - 1; rr >= 0; rr--) {
       if (stack.length) {
-        state.grid[rr][c] = stack.shift();
+        state.grid[rr][c] = stack.shift()!;
       } else {
         state.grid[rr][c] = weightedExp(expOfValue(settings.spawnMin), expOfValue(settings.spawnMax));
         spawned[rr + "," + c] = true;
@@ -151,9 +152,10 @@ export function commitChain() {
   }
 }
 
-export function undo() {
+export function undo(): void {
   if (!state.history.length || state.undoLeft === 0) return;
   var snap = state.history.pop();
+  if (!snap) return;
   state.grid = snap.grid;
   state.score = snap.score;
   if (settings.undoLimit > 0) state.undoLeft--;

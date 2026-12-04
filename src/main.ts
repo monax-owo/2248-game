@@ -4,14 +4,14 @@ import { applyTheme, applyFxClasses, buildSettings, buildLegend, hideOverlay } f
 import { newGame, undo } from "./engine.js";
 import { initInput } from "./input.js";
 
-document.getElementById("overlay-continue").addEventListener("click", hideOverlay);
-document.getElementById("overlay-restart").addEventListener("click", newGame);
+document.getElementById("overlay-continue")!.addEventListener("click", hideOverlay);
+document.getElementById("overlay-restart")!.addEventListener("click", newGame);
 
 /* ==========================================================
    ツールバー
    ========================================================== */
-document.getElementById("btn-new").addEventListener("click", newGame);
-document.getElementById("btn-undo").addEventListener("click", undo);
+document.getElementById("btn-new")!.addEventListener("click", newGame);
+document.getElementById("btn-undo")!.addEventListener("click", undo);
 
 /* ---------- 起動 ---------- */
 initInput();
