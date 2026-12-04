@@ -16,6 +16,7 @@ import Game2048 from "./pages/Game2048.js";
 import Sokoban from "./pages/Sokoban.js";
 import Reversi from "./pages/Reversi.js";
 import Connect4 from "./pages/Connect4.js";
+import OneTouch from "./pages/OneTouch.js";
 
 export interface GameEntry {
   id: string;
@@ -115,5 +116,12 @@ export const GAMES: GameEntry[] = [
     description: "列に石を落として4つ並べる、CPU対戦パズル",
     path: "/connect4",
     component: Connect4,
+  },
+  {
+    id: "onetouch",
+    title: "一筆書き",
+    description: "すべての線を一度ずつ辿るパズル（解ける形だけ生成）",
+    path: "/onetouch",
+    component: OneTouch,
   },
 ];
