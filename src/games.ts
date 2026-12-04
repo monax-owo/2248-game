@@ -18,6 +18,7 @@ import Reversi from "./pages/Reversi.js";
 import Connect4 from "./pages/Connect4.js";
 import OneTouch from "./pages/OneTouch.js";
 import Snake from "./pages/Snake.js";
+import Breakout from "./pages/Breakout.js";
 
 export interface GameEntry {
   id: string;
@@ -131,5 +132,12 @@ export const GAMES: GameEntry[] = [
     description: "餌を食べて伸びる、クラシックなヘビゲーム",
     path: "/snake",
     component: Snake,
+  },
+  {
+    id: "breakout",
+    title: "ブロック崩し",
+    description: "パドルでボールを跳ね返してブロックを全部消す",
+    path: "/breakout",
+    component: Breakout,
   },
 ];

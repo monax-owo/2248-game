@@ -714,3 +714,33 @@
   cursor: pointer;
   font-size: 1rem;
 }
+
+/* ==========================================================
+   ブロック崩し
+   ========================================================== */
+.bk-svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  border-radius: var(--radius);
+  background: var(--board-bg);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: pointer;
+}
+.bk-brick { stroke: color-mix(in srgb, var(--ink) 10%, transparent); stroke-width: 0.3; }
+.bk-r0 { fill: var(--tile-3-bg); }
+.bk-r1 { fill: var(--tile-4-bg); }
+.bk-r2 { fill: var(--tile-5-bg); }
+.bk-r3 { fill: var(--tile-1-bg); }
+.bk-r4 { fill: var(--tile-2-bg); }
+.bk-paddle { fill: var(--ink); }
+.bk-ball { fill: var(--accent); }
+.bk-hint {
+  text-align: center;
+  color: var(--ink-soft);
+  margin: var(--space-10) 0 0;
+  font-size: 0.9rem;
+}
