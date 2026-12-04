@@ -1,6 +1,6 @@
 // ドラッグ（なぞり）入力処理（元コードから逐語移植）
 import { state, boardEl } from "./state.js";
-import { tileFromPoint } from "./geometry.js";
+import { tileFromPoint, chainCandidateFromPoint, isNearTileCenter } from "./geometry.js";
 import { canExtend, commitChain } from "./engine.js";
 import { updateChainUI, drawChainLine, inChain } from "./ui.js";
 import { beep } from "./audio.js";
@@ -11,20 +11,26 @@ export let pointerPos: { x: number; y: number } | null = null;
 export let dragging = false;
 function processDragPoint(x: number, y: number): void {
   pointerPos = { x: x, y: y };
-  var pos = tileFromPoint(x, y);
-  if (!pos) { drawChainLine(); return; }
   var chain = state.chain;
-  var last = chain[chain.length - 1];
-  if (pos.r === last.r && pos.c === last.c) { drawChainLine(); return; }
-  // 1つ前に戻ったらチェーンを巻き戻す
+  // 1つ前に戻ったらチェーンを巻き戻す。
+  // 判定は「直前タイルの中心から半ピッチ以内に戻ったか」で行う。
+  // 延長が方向ベースで末尾セル内にいる段階でも発火するため、セル所属や
+  // 方向候補で巻き戻しを判定すると、前進直後に誤って巻き戻る（geometry.ts 参照）
   if (chain.length > 1) {
     var prev = chain[chain.length - 2];
-    if (pos.r === prev.r && pos.c === prev.c) {
+    if (isNearTileCenter(prev, x, y)) {
       chain.pop();
       updateChainUI();
       return;
     }
   }
+  // 延長候補はセル所属ではなく、末尾タイル中心からの移動方向で決める。
+  // 斜めドラッグが直交タイルに吸い込まれるのを防ぐ（geometry.ts 参照）。
+  // 候補は常に末尾の隣接タイル（または null）なので、末尾自身は返らない
+  var pos = chainCandidateFromPoint(chain, x, y);
+  if (!pos) { drawChainLine(); return; }
+  var last = chain[chain.length - 1];
+  if (pos.r === last.r && pos.c === last.c) { drawChainLine(); return; }
   if (inChain(pos.r, pos.c) >= 0) { drawChainLine(); return; }
   if (canExtend(chain, pos.r, pos.c)) {
     chain.push(pos);
