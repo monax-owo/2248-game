@@ -39,6 +39,7 @@ import FreeCell from "./pages/FreeCell.js";
 import RushHour from "./pages/RushHour.js";
 import Tangram from "./pages/Tangram.js";
 import Blackjack from "./pages/Blackjack.js";
+import Pyramid from "./pages/Pyramid.js";
 
 export interface GameEntry {
   id: string;
@@ -299,5 +300,12 @@ export const GAMES: GameEntry[] = [
     description: "21に近づけてディーラーに勝つ、チップを賭けるカードゲーム",
     path: "/blackjack",
     component: Blackjack,
+  },
+  {
+    id: "pyramid",
+    title: "ピラミッド",
+    description: "合計13のペアを取り除いて、ピラミッドを全部崩すソリティア",
+    path: "/pyramid",
+    component: Pyramid,
   },
 ];
