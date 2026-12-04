@@ -24,6 +24,7 @@ import Hanoi from "./pages/Hanoi.js";
 import FloodIt from "./pages/FloodIt.js";
 import SameGame from "./pages/SameGame.js";
 import PegSolitaire from "./pages/PegSolitaire.js";
+import IceSlide from "./pages/IceSlide.js";
 
 export interface GameEntry {
   id: string;
@@ -179,5 +180,12 @@ export const GAMES: GameEntry[] = [
     description: "ペグを跳び越えて取り除き、最後の1個を目指す",
     path: "/pegsolitaire",
     component: PegSolitaire,
+  },
+  {
+    id: "iceslide",
+    title: "氷のスライドパズル",
+    description: "壁まで滑るコマを、ゴールのマスにぴたり止める",
+    path: "/iceslide",
+    component: IceSlide,
   },
 ];
