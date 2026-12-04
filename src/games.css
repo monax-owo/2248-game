@@ -296,3 +296,71 @@
   box-shadow: 0 0 16px color-mix(in srgb, var(--tile-5-bg) 75%, transparent),
     inset 0 0 10px color-mix(in srgb, var(--white) 45%, transparent);
 }
+
+/* ==========================================================
+   数独
+   ========================================================== */
+.sudoku-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 0;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  border: 2px solid var(--ink-soft);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sudoku-cell {
+  aspect-ratio: 1 / 1;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: clamp(15px, 4.6vw, 24px);
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  position: relative;
+}
+.sudoku-cell.thick-r { border-right: 2px solid var(--ink-soft); }
+.sudoku-cell.thick-b { border-bottom: 2px solid var(--ink-soft); }
+.sudoku-cell.given { color: var(--ink); font-weight: 900; }
+.sudoku-cell.peer { background: var(--surface-2); }
+.sudoku-cell.same { background: var(--accent-soft); }
+.sudoku-cell.selected {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.sudoku-cell.conflict { color: var(--danger); }
+.sudoku-notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  height: 100%;
+  font-size: clamp(7px, 2vw, 10px);
+  color: var(--ink-soft);
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  align-items: center;
+}
+.sudoku-pad {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--gap);
+}
+.sudoku-pad .btn { font-family: var(--font-num); font-size: var(--fs-preview); }
+.sudoku-pad .btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}

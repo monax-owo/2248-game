@@ -9,6 +9,7 @@ import Circuit from "./pages/Circuit.js";
 import Tetris from "./pages/Tetris.js";
 import Minesweeper from "./pages/Minesweeper.js";
 import LightsOut from "./pages/LightsOut.js";
+import Sudoku from "./pages/Sudoku.js";
 
 export interface GameEntry {
   id: string;
@@ -59,5 +60,12 @@ export const GAMES: GameEntry[] = [
     description: "押すと周囲も反転するライトを、すべて消す",
     path: "/lightsout",
     component: LightsOut,
+  },
+  {
+    id: "sudoku",
+    title: "数独",
+    description: "行・列・ブロックに1〜9を重複なく入れる（一意解保証）",
+    path: "/sudoku",
+    component: Sudoku,
   },
 ];
