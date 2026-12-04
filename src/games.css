@@ -1797,3 +1797,34 @@ button.kl-slot { cursor: pointer; padding: 0; }
 .tg-p4 { fill: var(--tile-5-bg); }
 .tg-p5 { fill: var(--tile-6-bg); }
 .tg-p6 { fill: var(--tile-7-bg, var(--tile-1-bg)); }
+
+/* ==========================================================
+   ブラックジャック
+   ========================================================== */
+.bj-board {
+  --sol-red: #c8404f;
+  max-width: 600px;
+  margin: 0 auto;
+}
+:root[data-theme="neon"] .bj-board { --sol-red: #ff7d8a; }
+.bj-area { margin-bottom: var(--space-14); }
+.bj-label {
+  font-weight: 700;
+  margin-bottom: var(--space-6);
+  display: flex;
+  gap: var(--space-10);
+  align-items: baseline;
+}
+.bj-value { color: var(--accent); font-size: var(--fs-panel-title); }
+.bj-hand {
+  display: flex;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+  min-height: 76px;
+  align-items: flex-start;
+}
+.bj-hand > .kl-card { flex: 0 0 54px; }
+.bj-empty { color: var(--ink-soft); align-self: center; }
+.bj-actions { display: flex; gap: var(--space-8); flex-wrap: wrap; align-items: center; }
+.bj-betrow { display: flex; gap: var(--space-8); align-items: center; flex-wrap: wrap; }
+.bj-betamount { font-weight: 800; font-size: var(--fs-panel-title); min-width: 3ch; text-align: center; }

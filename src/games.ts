@@ -38,6 +38,7 @@ import Spider from "./pages/Spider.js";
 import FreeCell from "./pages/FreeCell.js";
 import RushHour from "./pages/RushHour.js";
 import Tangram from "./pages/Tangram.js";
+import Blackjack from "./pages/Blackjack.js";
 
 export interface GameEntry {
   id: string;
@@ -291,5 +292,12 @@ export const GAMES: GameEntry[] = [
     description: "7つのピースをシルエットに合わせる、古典的な図形パズル",
     path: "/tangram",
     component: Tangram,
+  },
+  {
+    id: "blackjack",
+    title: "ブラックジャック",
+    description: "21に近づけてディーラーに勝つ、チップを賭けるカードゲーム",
+    path: "/blackjack",
+    component: Blackjack,
   },
 ];
