@@ -1020,3 +1020,71 @@
   width: 44%;
   height: 44%;
 }
+
+/* ==========================================================
+   氷のスライドパズル
+   ========================================================== */
+.is-board {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  background: color-mix(in srgb, var(--tile-1-bg) 35%, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+}
+.is-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tile-1-bg) 18%, var(--surface));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 0;
+}
+.is-cell.wall {
+  background: var(--ink-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.is-cell.goal {
+  background: color-mix(in srgb, var(--tile-5-bg) 65%, var(--surface));
+}
+.is-goal-mark {
+  color: var(--tile-5-ink);
+  font-size: clamp(10px, 2.6vw, 18px);
+  line-height: 1;
+}
+.is-player {
+  position: absolute;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%,
+    color-mix(in srgb, var(--tile-4-bg) 40%, var(--white)),
+    var(--tile-4-bg) 75%);
+  border: 1px solid color-mix(in srgb, var(--tile-4-ink) 40%, transparent);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.is-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.is-pad-row {
+  display: flex;
+  gap: 6px;
+}
+.is-dir {
+  width: 56px;
+  height: 44px;
+  font-size: 18px;
+  line-height: 1;
+}
