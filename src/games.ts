@@ -27,6 +27,7 @@ import PegSolitaire from "./pages/PegSolitaire.js";
 import IceSlide from "./pages/IceSlide.js";
 import WhackAMole from "./pages/WhackAMole.js";
 import Typing from "./pages/Typing.js";
+import Mahjong from "./pages/Mahjong.js";
 
 export interface GameEntry {
   id: string;
@@ -203,5 +204,12 @@ export const GAMES: GameEntry[] = [
     description: "表示された単語をローマ字で打つ、速さと正確さの勝負",
     path: "/typing",
     component: Typing,
+  },
+  {
+    id: "mahjong",
+    title: "麻雀ソリティア",
+    description: "フリーな同種の牌ペアを消していく、上海風パズル",
+    path: "/mahjong",
+    component: Mahjong,
   },
 ];
