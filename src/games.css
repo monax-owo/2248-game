@@ -1,0 +1,124 @@
+/* ==========================================================
+   追加ゲーム用スタイル（2248 本体の styles.css とは分離）
+   色・余白・角丸は styles.css のデザイントークン（CSS変数）を
+   参照する。ゲーム固有の色が要る場合だけ、このファイル内で
+   ゲームスコープの変数として定義する。
+   ========================================================== */
+
+/* ---------- 共通部品 ---------- */
+/* 難易度セグメントコントロール */
+.seg {
+  display: inline-flex;
+  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: var(--radius-pill);
+  padding: var(--space-6) var(--space-14);
+  font-size: var(--fs-body);
+  min-height: var(--touch-min);
+  font-family: inherit;
+  cursor: pointer;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+}
+
+/* 4列ステータス */
+.stats.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.stats.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+/* 盤面の枠 */
+.board-frame {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-12);
+  box-shadow: var(--shadow-sm);
+}
+
+/* クリア等のバナー */
+.game-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  flex-wrap: wrap;
+  padding: var(--space-14) var(--space-16);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+.game-banner .msg { font-weight: 700; font-size: var(--fs-panel-title); }
+.game-banner .sub { color: var(--ink-soft); font-size: var(--fs-sm); }
+.game-banner .spacer { flex: 1; }
+
+/* ==========================================================
+   Circuit
+   ========================================================== */
+.circuit-board {
+  --circuit-source: #e09526;
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.circuit-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--cell-bg);
+  border: 1px solid var(--line);
+  border-radius: 18%;
+  padding: 0;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.circuit-tile-inner {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--dur) ease;
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .circuit-tile-inner { transition: none; }
+}
+.circuit-tile svg { display: block; width: 100%; height: 100%; }
+.circuit-tile .wire-under {
+  stroke: transparent;
+  fill: none;
+  stroke-linecap: round;
+}
+.circuit-tile.on .wire-under {
+  stroke: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.circuit-tile .wire {
+  stroke: var(--ink-soft);
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.circuit-tile .node { fill: var(--ink-soft); opacity: 0.55; }
+.circuit-tile.on .wire { stroke: var(--accent); opacity: 1; }
+.circuit-tile.on .node { fill: var(--accent); opacity: 1; }
+.circuit-tile .core { fill: var(--ink-soft); }
+.circuit-tile.on .core { fill: var(--circuit-source); }
+.circuit-tile .core-ring {
+  fill: none;
+  stroke: var(--circuit-source);
+  stroke-width: 3;
+  opacity: 0;
+}
+.circuit-tile.on .core-ring { opacity: 0.45; }
