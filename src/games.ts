@@ -14,6 +14,7 @@ import Nonogram from "./pages/Nonogram.js";
 import Fifteen from "./pages/Fifteen.js";
 import Game2048 from "./pages/Game2048.js";
 import Sokoban from "./pages/Sokoban.js";
+import Reversi from "./pages/Reversi.js";
 
 export interface GameEntry {
   id: string;
@@ -99,5 +100,12 @@ export const GAMES: GameEntry[] = [
     description: "箱を押して、全部のゴールへ運ぶ",
     path: "/sokoban",
     component: Sokoban,
+  },
+  {
+    id: "reversi",
+    title: "リバーシ",
+    description: "石を挟んでひっくり返す、CPU対戦ボードゲーム",
+    path: "/reversi",
+    component: Reversi,
   },
 ];

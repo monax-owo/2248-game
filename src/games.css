@@ -528,3 +528,58 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .sk-cell.player.goal { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+
+/* ==========================================================
+   リバーシ
+   ========================================================== */
+.rv-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: var(--space-6);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--tile-6-bg) 55%, var(--board-bg));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.rv-board.thinking { opacity: 0.92; }
+.rv-cell {
+  aspect-ratio: 1 / 1;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--tile-6-ink) 16%, var(--cell-bg));
+  padding: 0;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.rv-cell.hint { cursor: pointer; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.rv-cell.hint::after {
+  content: "";
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.rv-disc {
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  display: block;
+}
+.rv-disc.black {
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--ink) 55%, var(--white)), var(--ink) 70%);
+  box-shadow: var(--shadow-sm);
+}
+.rv-disc.white {
+  background: radial-gradient(circle at 38% 32%, var(--white), color-mix(in srgb, var(--ink-soft) 28%, var(--white)) 75%);
+  box-shadow: var(--shadow-sm);
+}
+.rv-message {
+  text-align: center;
+  color: var(--ink-soft);
+  margin: var(--space-10) 0 0;
+}
