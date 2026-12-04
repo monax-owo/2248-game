@@ -15,6 +15,7 @@ import Fifteen from "./pages/Fifteen.js";
 import Game2048 from "./pages/Game2048.js";
 import Sokoban from "./pages/Sokoban.js";
 import Reversi from "./pages/Reversi.js";
+import Connect4 from "./pages/Connect4.js";
 
 export interface GameEntry {
   id: string;
@@ -107,5 +108,12 @@ export const GAMES: GameEntry[] = [
     description: "石を挟んでひっくり返す、CPU対戦ボードゲーム",
     path: "/reversi",
     component: Reversi,
+  },
+  {
+    id: "connect4",
+    title: "四目並べ",
+    description: "列に石を落として4つ並べる、CPU対戦パズル",
+    path: "/connect4",
+    component: Connect4,
   },
 ];

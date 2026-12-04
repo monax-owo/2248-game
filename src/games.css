@@ -583,3 +583,55 @@
   color: var(--ink-soft);
   margin: var(--space-10) 0 0;
 }
+
+/* ==========================================================
+   四目並べ
+   ========================================================== */
+.c4-cols {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto var(--space-6);
+}
+.c4-colbtn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+  border-radius: var(--radius-pill);
+  height: var(--touch-min);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.c4-colbtn:disabled { opacity: 0.45; cursor: default; }
+.c4-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: var(--space-10);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 16%, var(--board-bg));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.c4-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 12%, var(--cell-bg));
+  display: grid;
+  place-items: center;
+}
+.c4-cell.win { box-shadow: 0 0 0 3px var(--accent); }
+.c4-disc { width: 88%; height: 88%; border-radius: 50%; display: block; }
+.c4-disc.player {
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--tile-4-bg) 45%, var(--white)), var(--tile-4-bg) 72%);
+  box-shadow: var(--shadow-sm);
+}
+.c4-disc.cpu {
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--tile-5-bg) 45%, var(--white)), var(--tile-5-bg) 72%);
+  box-shadow: var(--shadow-sm);
+}
