@@ -22,6 +22,7 @@ import Breakout from "./pages/Breakout.js";
 import Memory from "./pages/Memory.js";
 import Hanoi from "./pages/Hanoi.js";
 import FloodIt from "./pages/FloodIt.js";
+import SameGame from "./pages/SameGame.js";
 
 export interface GameEntry {
   id: string;
@@ -163,5 +164,12 @@ export const GAMES: GameEntry[] = [
     description: "左上の領域を1色ずつ広げて、制限手数内に全面をそろえる",
     path: "/floodit",
     component: FloodIt,
+  },
+  {
+    id: "samegame",
+    title: "セイムゲーム",
+    description: "同色の塊を消して落下させ、できるだけ全部消す",
+    path: "/samegame",
+    component: SameGame,
   },
 ];
