@@ -29,6 +29,7 @@ import WhackAMole from "./pages/WhackAMole.js";
 import Typing from "./pages/Typing.js";
 import Mahjong from "./pages/Mahjong.js";
 import Wordle from "./pages/Wordle.js";
+import Pong from "./pages/Pong.js";
 
 export interface GameEntry {
   id: string;
@@ -219,5 +220,12 @@ export const GAMES: GameEntry[] = [
     description: "隠れた英単語を6回までの推測で当てる、文字のヒントが頼りのゲーム",
     path: "/wordle",
     component: Wordle,
+  },
+  {
+    id: "pong",
+    title: "ポン",
+    description: "左パドルで打ち返す、CPU対戦の元祖ボールゲーム",
+    path: "/pong",
+    component: Pong,
   },
 ];

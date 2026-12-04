@@ -1371,3 +1371,17 @@
 .wd-key.is-present { background: var(--wd-present, #c9a227); color: #fff; }
 .wd-key.is-absent { background: var(--wd-absent, #8a8f98); color: #fff; opacity: 0.65; }
 .wd-keyboard { --wd-correct: #4c9a52; --wd-present: #c9a227; --wd-absent: #8a8f98; }
+
+/* ==========================================================
+   ポン
+   ========================================================== */
+.pg-canvas {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  border-radius: var(--radius-sm);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
