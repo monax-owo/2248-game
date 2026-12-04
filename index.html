@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>2248パズルゲーム</title>
+
+    <!-- ============================================================
+         DESIGN TOKENS
+         色・角丸・影・余白はここだけ変えれば全体の見た目が変わります。
+         ============================================================ -->
+    <style>
+      :root {
+        /* パレット（ライト＝パステル基調）
+           純黒は使わず、空色〜ラベンダー系に寄せた濃紺を文字色にする */
+        --bg: #f2f0fa;
+        --surface: #ffffff;
+        --surface-2: #eae6f7;
+        --ink: #33305e;
+        --ink-soft: #625d8f;
+        --line: #ddd8f0;
+        --accent: #1f6fb8;
+        --accent-ink: #ffffff;
+        --accent-soft: #dcecfb;
+        --danger: #c2402a;
+        --board-bg: #e4dff6;
+        --cell-bg: #f4f1fc;
+
+        /* 形・影・動き */
+        --radius: 14px;
+        --radius-sm: 9px;
+        --shadow: 0 10px 28px rgba(51, 48, 94, 0.12);
+        --shadow-sm: 0 2px 8px rgba(51, 48, 94, 0.08);
+        --gap: 8px;
+        --dur: 160ms;
+
+        /* タイポグラフィ */
+        --font: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+        --font-num: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          /* ダーク側もパステル基調：深い藍のパネルに淡い文字 */
+          --bg: #1d1b2e;
+          --surface: #282640;
+          --surface-2: #322e52;
+          --ink: #eceaf7;
+          --ink-soft: #a8a3c9;
+          --line: #3b3757;
+          --accent: #7cc4f5;
+          --accent-ink: #122a44;
+          --accent-soft: #1d3350;
+          --danger: #e0684f;
+          --board-bg: #262340;
+          --cell-bg: #2e2a4c;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+          --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+        }
+      }
+      /* テーマ「ネオン」：トークンだけ差し替える（コンポーネントは不変）。
+         OS の配色設定より優先されるよう body 側で上書きする */
+      body[data-theme="neon"] {
+        color-scheme: dark;
+        --bg: #0d0b26;
+        --surface: #171233;
+        --surface-2: #221a4d;
+        --ink: #f2efff;
+        --ink-soft: #a79fe0;
+        --line: #372a75;
+        --accent: #22d3ee;
+        --accent-ink: #04222b;
+        --accent-soft: #123a4d;
+        --danger: #ff7a5c;
+        --board-bg: #150f38;
+        --cell-bg: #1d1650;
+        --shadow: 0 10px 32px rgba(34, 211, 238, 0.16);
+        --shadow-sm: 0 2px 10px rgba(124, 92, 246, 0.22);
+      }
+    </style>
+
+    <!-- ============================================================
+         BASE
+         ============================================================ -->
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+        min-height: 100dvh;
+      }
+      button, [role="button"], select, summary,
+      input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      button { font-family: inherit; cursor: pointer; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      .page {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 20px 16px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      @media (min-width: 760px) {
+        .page { max-width: 560px; padding-top: 32px; }
+      }
+    </style>
+
+    <!-- ============================================================
+         COMPONENT: Header / Title
+         ============================================================ -->
+    <style>
+      .game-head { display: flex; align-items: baseline; gap: 12px; }
+      .game-head h1 {
+        margin: 0;
+        font-size: 34px;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        line-height: 1;
+      }
+      .game-head p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+    </style>
+
+    <!-- ============================================================
+         COMPONENT: Stat cards（スコア表示）
+         ============================================================ -->
+    <style>
+      .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        box-shadow: var(--shadow-sm);
+      }
+      .stat .label { font-size: 11px; font-weight: 700; color: var(--ink-soft); letter-spacing: 0.08em; }
+      .stat .value {
+        font-family: var(--font-num);
+        font-size: 24px; font-weight: 900; line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+
+    <!-- ============================================================
+         COMPONENT: Buttons
+         ============================================================ -->
+    <style>
+      .btn {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: var(--radius-sm);
+        padding: 8px 14px;
+        font-size: 14px; font-weight: 700;
+        min-height: 40px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        transition: transform var(--dur), background var(--dur), opacity var(--dur);
+      }
+      .btn:active { transform: scale(0.97); }
+      .btn:disabled { opacity: 0.4; cursor: default; }
+      .btn:disabled:active { transform: none; }
+      .btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn--ghost { background: transparent; }
+      .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+      .toolbar .btn { flex: 1 1 auto; }
+    </style>
+
+    <!-- ============================================================
+         COMPONENT: Board + Tile（盤面とタイル）
+         タイルの色は JS 側の THEME.tileThemes（テーマ別・指数→色）から
+         --tile-bg / --tile-ink として渡されます。
+         ============================================================ -->
+    <style>
+      .board-wrap { position: relative; }
+      .board {
+        position: relative;
+        background: var(--board-bg);
+        border-radius: var(--radius);
+        padding: var(--gap);
+        display: grid;
+        gap: var(--gap);
+        box-shadow: var(--shadow);
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .tile {
+        position: relative;
+        aspect-ratio: 1 / 1;
+        touch-action: none;
+        border-radius: var(--radius-sm);
+        background: var(--cell-bg);
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--font-num);
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        transition: transform 90ms ease;
+        z-index: 1;
+      }
+      .tile.filled {
+        background-color: var(--tile-bg);
+        color: var(--tile-ink);
+        /* 色だけに頼らない区別①: 同系色の濃色による細い輪郭リング。
+           黒い太枠にせず、タイル自身の文字色を薄めた色で縁取る */
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile-ink) 42%, transparent), var(--shadow-sm);
+      }
+      /* ネオンテーマのタイルは「面自体が発光体」にする。縁だけ光らせると
+         ネオン感が薄れるため、面の中心が明るい同色相グラデーションで面を
+         光らせ、inset の内側グローで面の中に光が溜まるようにする。
+         重くならない作りは維持する：タイルごとの filter: blur 複製層は
+         置かず、面は background のグラデーション1枚、縁の光は静的な
+         box-shadow 外側2層まで。シャドウやぼかしのアニメーションはしない */
+      body[data-theme="neon"] .tile.filled {
+        background-color: color-mix(in srgb, var(--tile-bg) 62%, #171233);
+        /* パステル用模様ルールの background-size（ドットの 12px）を
+           ネオンの面グラデーションが継がないよう、ここで明示的に戻す */
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+        background-image: radial-gradient(118% 118% at 50% 32%,
+          color-mix(in srgb, var(--tile-bg) 64%, #ffffff) 0%,
+          var(--tile-bg) 40%,
+          color-mix(in srgb, var(--tile-bg) 74%, #1a1440) 78%,
+          color-mix(in srgb, var(--tile-bg) 60%, #12102b) 100%);
+        box-shadow:
+          inset 0 0 18px color-mix(in srgb, var(--tile-bg) 62%, transparent),
+          inset 0 1px 0 color-mix(in srgb, #ffffff 38%, transparent),
+          0 0 14px color-mix(in srgb, var(--tile-bg) 52%, transparent),
+          0 0 28px color-mix(in srgb, var(--tile-bg) 30%, transparent);
+      }
+      /* 位が上がるほど面の中心を明るくし、面の発光自体で位が読めるようにする。
+         box-shadow はチューブ枠側が上書きするので、ここは面の明るさだけを担う */
+      body[data-theme="neon"] .tile.filled[data-tier="2"] {
+        background-image: radial-gradient(118% 118% at 50% 32%,
+          color-mix(in srgb, var(--tile-bg) 54%, #ffffff) 0%,
+          var(--tile-bg) 44%,
+          color-mix(in srgb, var(--tile-bg) 78%, #1a1440) 80%,
+          color-mix(in srgb, var(--tile-bg) 64%, #12102b) 100%);
+      }
+      body[data-theme="neon"] .tile.filled[data-tier="3"] {
+        background-image: radial-gradient(118% 118% at 50% 32%,
+          color-mix(in srgb, var(--tile-bg) 42%, #ffffff) 0%,
+          color-mix(in srgb, var(--tile-bg) 62%, #ffffff) 30%,
+          var(--tile-bg) 58%,
+          color-mix(in srgb, var(--tile-bg) 80%, #1a1440) 100%);
+      }
+      /* ネオンの空気感：ページ背景にも淡い光を落とす（静的なグラデーションのみ。
+         blur フィルタは使わない）。パステルテーマには一切影響しない */
+      body[data-theme="neon"] {
+        background-image:
+          radial-gradient(60% 40% at 15% 0%, rgba(34, 211, 238, 0.17), transparent 70%),
+          radial-gradient(55% 38% at 90% 12%, rgba(250, 76, 195, 0.15), transparent 70%),
+          radial-gradient(70% 50% at 50% 100%, rgba(126, 71, 245, 0.17), transparent 70%);
+        background-attachment: fixed;
+      }
+      /* 背景に落ちる光は盤面レベルの単一レイヤーに集約する。タイルごとの
+         ぼかし層は持たず、色の混ざりはこの1枚のグラデーションの中で起こる。
+         グラデーション自体の減衰で滲ませるため filter: blur は使わない。
+         光量は前回の軽量化で落としすぎた分だけ戻し、単一層のまま濃くする */
+      body[data-theme="neon"] .board-wrap::before {
+        content: "";
+        position: absolute; inset: -22px -12px;
+        background:
+          radial-gradient(40% 45% at 18% 20%, rgba(46, 185, 250, 0.34), transparent 70%),
+          radial-gradient(45% 50% at 82% 30%, rgba(250, 76, 195, 0.29), transparent 70%),
+          radial-gradient(50% 55% at 50% 88%, rgba(126, 71, 245, 0.31), transparent 70%);
+        mix-blend-mode: screen;
+        pointer-events: none;
+        z-index: 0;
+      }
+      /* 盤面の地は少し透かし、背後の光が隙間にも落ちるようにする */
+      body[data-theme="neon"] .board {
+        background: color-mix(in srgb, var(--board-bg) 76%, transparent);
+      }
+      /* 発光① ネオンチューブ枠：タイルの縁を光る管にし、
+         位（tier）が上がるほど枠が二重・三重になる。
+         面の内側グロー（inset のぼかし層）も一緒に持たせ、枠が有効でも
+         面の発光が消えないようにする。外側は静的2層まで */
+      body[data-theme="neon"].fx-tube .tile.filled {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile-bg) 78%, #ffffff),
+          inset 0 0 18px color-mix(in srgb, var(--tile-bg) 58%, transparent),
+          0 0 14px color-mix(in srgb, var(--tile-bg) 52%, transparent),
+          0 0 28px color-mix(in srgb, var(--tile-bg) 30%, transparent);
+      }
+      body[data-theme="neon"].fx-tube .tile.filled[data-tier="2"] {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile-bg) 78%, #ffffff),
+          inset 0 0 0 4px color-mix(in srgb, var(--tile-bg) 22%, transparent),
+          inset 0 0 0 6px color-mix(in srgb, var(--tile-bg) 60%, #ffffff),
+          inset 0 0 20px color-mix(in srgb, var(--tile-bg) 62%, transparent),
+          0 0 16px color-mix(in srgb, var(--tile-bg) 54%, transparent),
+          0 0 32px color-mix(in srgb, var(--tile-bg) 32%, transparent);
+      }
+      body[data-theme="neon"].fx-tube .tile.filled[data-tier="3"] {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tile-bg) 78%, #ffffff),
+          inset 0 0 0 4px color-mix(in srgb, var(--tile-bg) 22%, transparent),
+          inset 0 0 0 6px color-mix(in srgb, var(--tile-bg) 60%, #ffffff),
+          inset 0 0 0 8px color-mix(in srgb, var(--tile-bg) 18%, transparent),
+          inset 0 0 0 10px color-mix(in srgb, var(--tile-bg) 45%, #ffffff),
+          inset 0 0 22px color-mix(in srgb, var(--tile-bg) 66%, transparent),
+          0 0 18px color-mix(in srgb, var(--tile-bg) 56%, transparent),
+          0 0 36px color-mix(in srgb, var(--tile-bg) 34%, transparent);
+      }
+      /* 色だけに頼らない区別②: 模様（指数の剰余で4種を繰り返すため、
+         隣り合う数字同士は必ず模様が異なる。グレースケールでも読める）
+         色はタイルの同系濃色を薄く使い、模様自体が主張しない濃さにする */
+      .tile.filled[data-pattern="1"] {
+        background-image: repeating-linear-gradient(45deg,
+          color-mix(in srgb, var(--tile-ink) 13%, transparent) 0 5px, transparent 5px 12px);
+      }
+      .tile.filled[data-pattern="2"] {
+        background-image: radial-gradient(circle,
+          color-mix(in srgb, var(--tile-ink) 17%, transparent) 2px, transparent 2.6px);
+        background-size: 12px 12px;
+      }
+      .tile.filled[data-pattern="3"] {
+        background-image: repeating-linear-gradient(-45deg,
+          color-mix(in srgb, var(--tile-ink) 13%, transparent) 0 5px, transparent 5px 12px);
+      }
+      /* 設定で模様・枠線をオフにしたとき */
+      .no-pattern .tile.filled { box-shadow: var(--shadow-sm); background-image: none; }
+      .tile .num { pointer-events: none; line-height: 1; }
+      .tile[data-digits="1"] .num, .tile[data-digits="2"] .num { font-size: clamp(18px, 7.4vw, 30px); }
+      .tile[data-digits="3"] .num { font-size: clamp(15px, 6vw, 25px); }
+      .tile[data-digits="4"] .num { font-size: clamp(12px, 4.9vw, 20px); }
+      .tile[data-digits="5"] .num, .tile[data-digits="6"] .num { font-size: clamp(10px, 4vw, 16px); }
+      /* チェーン中の強調は transform のみ（filter はアニメーションしない） */
+      .tile.in-chain { transform: scale(1.1); z-index: 2; }
+      .tile.is-last { transform: scale(1.18); }
+      .tile.spawn { animation: spawn var(--dur) ease; }
+      .tile.merged { animation: merged 260ms ease; }
+      @keyframes spawn { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+      @keyframes merged { 0% { transform: scale(0.6); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
+      .no-anim .tile.spawn, .no-anim .tile.merged { animation: none; }
+      .no-anim .tile { transition: none; }
+
+      /* ==========================================================
+         ネオン発光パターン（設定で個別に切替。ネオンテーマ時のみ有効で、
+         パステルの模様には影響しない。位は data-tier / data-cstage
+         として renderTiles がタイルに付ける）
+         ========================================================== */
+      .tile .num { position: relative; z-index: 2; }
+      /* 発光② 数字グロー：グリフ自体を発光させる。
+         芯は白に近い明色（タイル色を少し混ぜた白）、text-shadow は同色系3層
+         （tight で明るく／中層は同色／外側は薄く広く）。
+         面自体も同色相で発光するが、グリフは面より一段明るい白芯＋色グロー
+         なので面の光に溶けず、設定オフ時以外は常時視認できる。
+         text-shadow は静的に1回だけ描かれ、アニメーションはしない */
+      body[data-theme="neon"] .tile.filled .num {
+        color: color-mix(in srgb, var(--tile-bg) 20%, #ffffff);
+      }
+      body[data-theme="neon"].fx-numglow .tile.filled .num {
+        text-shadow:
+          0 0 2px color-mix(in srgb, var(--tile-bg) 30%, #ffffff),
+          0 0 8px color-mix(in srgb, var(--tile-bg) 80%, transparent),
+          0 0 18px color-mix(in srgb, var(--tile-bg) 45%, transparent);
+      }
+      body[data-theme="neon"].fx-numglow .tile.filled[data-tier="2"] .num {
+        text-shadow:
+          0 0 2px #ffffff,
+          0 0 9px color-mix(in srgb, var(--tile-bg) 85%, transparent),
+          0 0 22px color-mix(in srgb, var(--tile-bg) 55%, transparent);
+      }
+      body[data-theme="neon"].fx-numglow .tile.filled[data-tier="3"] .num {
+        color: #ffffff;
+        text-shadow:
+          0 0 3px #ffffff,
+          0 0 11px var(--tile-bg),
+          0 0 28px color-mix(in srgb, var(--tile-bg) 60%, transparent);
+      }
+      /* 発光③ LEDレベルバー：タイル下部のバー本数＝指数（最大12本） */
+      .tile .leds {
+        position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%);
+        width: calc(100% - 12px);
+        display: none; gap: 2px; justify-content: center;
+        z-index: 2; pointer-events: none;
+      }
+      .tile .leds i {
+        flex: 0 1 3px; min-width: 2px; height: 7px; border-radius: 1px;
+        background: color-mix(in srgb, var(--tile-bg) 80%, #ffffff);
+        box-shadow: 0 0 3px var(--tile-bg);
+      }
+      body[data-theme="neon"].fx-led .tile.filled .leds { display: flex; }
+      /* 発光④用オーバーレイ（コーナーライト） */
+      .tile .fx-corners {
+        position: absolute; inset: 0; border-radius: inherit;
+        pointer-events: none; z-index: 1; display: none;
+      }
+      /* 発光④ コーナーライト：位（cstage 1〜4）で点灯する隅が増える */
+      body[data-theme="neon"].fx-corner .tile.filled .fx-corners { display: block; }
+      body[data-theme="neon"].fx-corner .tile.filled[data-cstage="1"] .fx-corners {
+        background: radial-gradient(circle 3.5px at 8px 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent);
+      }
+      body[data-theme="neon"].fx-corner .tile.filled[data-cstage="2"] .fx-corners {
+        background:
+          radial-gradient(circle 3.5px at 8px 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) calc(100% - 8px), #ffffff 0 1px, var(--tile-bg) 55%, transparent);
+      }
+      body[data-theme="neon"].fx-corner .tile.filled[data-cstage="3"] .fx-corners {
+        background:
+          radial-gradient(circle 3.5px at 8px 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) calc(100% - 8px), #ffffff 0 1px, var(--tile-bg) 55%, transparent);
+      }
+      body[data-theme="neon"].fx-corner .tile.filled[data-cstage="4"] .fx-corners {
+        background:
+          radial-gradient(circle 3.5px at 8px 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) 8px, #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at calc(100% - 8px) calc(100% - 8px), #ffffff 0 1px, var(--tile-bg) 55%, transparent),
+          radial-gradient(circle 3.5px at 8px calc(100% - 8px), #ffffff 0 1px, var(--tile-bg) 55%, transparent);
+      }
+      /* 発光⑤ パルスリング：合体した瞬間だけ同心の光が外へ広がる（JSが生成） */
+      .pulse-ring {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 2px solid var(--tile-bg);
+        box-shadow: 0 0 8px color-mix(in srgb, var(--tile-bg) 50%, transparent);
+        pointer-events: none; z-index: 3;
+        animation: pulse-ring 620ms ease-out forwards;
+      }
+      @keyframes pulse-ring {
+        from { transform: scale(0.85); opacity: 0.9; }
+        to { transform: scale(1.55); opacity: 0; }
+      }
+      .no-anim .pulse-ring { display: none; }
+
+      .chain-line {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        overflow: visible;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .chain-line polyline {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.55;
+      }
+      /* チェーン中の合計プレビュー */
+      .chain-preview {
+        position: absolute;
+        left: 50%; top: -14px;
+        transform: translate(-50%, -100%);
+        background: var(--accent); color: var(--accent-ink);
+        font-family: var(--font-num); font-weight: 900; font-size: 17px;
+        padding: 6px 14px; border-radius: 999px;
+        box-shadow: var(--shadow);
+        opacity: 0; pointer-events: none;
+        transition: opacity 120ms ease;
+        white-space: nowrap;
+        z-index: 4;
+      }
+      .chain-preview.show { opacity: 1; }
+      .chain-preview small { font-size: 11px; font-weight: 700; opacity: 0.7; margin-right: 6px; letter-spacing: 0.06em; }
+    </style>
+
+    <!-- ============================================================
+         COMPONENT: Overlay（勝利 / ゲームオーバー）
+         ============================================================ -->
+    <style>
+      .overlay {
+        position: absolute; inset: 0;
+        border-radius: var(--radius);
+        background: color-mix(in srgb, var(--bg) 78%, transparent);
+        backdrop-filter: blur(3px);
+        display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        gap: 8px; text-align: center; padding: 20px;
+        z-index: 5;
+      }
+      .overlay.show { display: flex; }
+      .overlay h2 { margin: 0; font-size: 28px; font-weight: 900; }
+      .overlay p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+      .overlay .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+    </style>
+
+    <!-- ============================================================
+         COMPONENT: Panel（遊び方・設定などのカード）
+         ============================================================ -->
+    <style>
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+      }
+      .panel > summary {
+        list-style: none;
+        padding: 14px 16px;
+        font-weight: 900; font-size: 15px;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: space-between;
+        min-height: 48px;
+      }
+      .panel > summary::-webkit-details-marker { display: none; }
+      .panel > summary .chev { color: var(--ink-soft); font-size: 12px; transition: transform var(--dur); }
+      .panel[open ] > summary .chev { transform: rotate(180deg); }
+      .panel .body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+      .panel .body p { margin: 0; font-size: 13.5px; line-height: 1.75; color: var(--ink-soft); }
+      .panel .body p strong { color: var(--ink); }
+      /* タイル凡例（色見本） */
+      .legend { display: flex; flex-wrap: wrap; gap: 6px; }
+      .legend .chip {
+        min-width: 52px; padding: 6px 8px;
+        border-radius: var(--radius-sm);
+        font-family: var(--font-num); font-weight: 900; font-size: 13px;
+        text-align: center; font-variant-numeric: tabular-nums;
+      }
+    </style>
+
+    <!-- ============================================================
+         COMPONENT: Setting rows（設定フォーム）
+         ============================================================ -->
+    <style>
+      .setting {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; min-height: 44px;
+      }
+      .setting + .setting { border-top: 1px dashed var(--line); padding-top: 12px; }
+      .setting .meta { min-width: 0; }
+      .setting .name { font-size: 14px; font-weight: 700; }
+      .setting .desc { font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin-top: 2px; }
+      .setting select {
+        font-family: inherit; font-size: 14px; font-weight: 700;
+        background: var(--surface-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: var(--radius-sm);
+        padding: 6px 10px; min-height: 40px; flex: none;
+      }
+      /* スイッチ（input 自体をスタイリングする単一要素コンポーネント） */
+      .switch { flex: none; display: inline-flex; }
+      .switch input {
+        appearance: none; -webkit-appearance: none;
+        position: relative; flex: none;
+        width: 52px; height: 32px; min-height: 32px;
+        margin: 0; cursor: pointer;
+        border-radius: 999px;
+        background: var(--surface-2); border: 1px solid var(--line);
+        transition: background var(--dur);
+      }
+      .switch input::after {
+        content: ""; position: absolute; top: 3px; left: 3px;
+        width: 24px; height: 24px; border-radius: 50%;
+        background: var(--surface); box-shadow: var(--shadow-sm);
+        transition: transform var(--dur);
+      }
+      .switch input:checked { background: var(--accent); border-color: var(--accent); }
+      .switch input:checked::after { transform: translateX(20px); }
+      .settings-note { font-size: 12px; color: var(--ink-soft); line-height: 1.6; }
+    </style>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+  </head>
+
+  <body>
+    <main class="page">
+
+      <!-- COMPONENT: Header -->
+      <header class="game-head">
+        <h1>2248</h1>
+        <p>同じ数字をつないで、大きな数字を作るパズル</p>
+      </header>
+
+      <!-- COMPONENT: Stats -->
+      <section class="stats" aria-label="スコア">
+        <div class="stat"><div class="label">スコア</div><div class="value" id="stat-score">0</div></div>
+        <div class="stat"><div class="label">ベスト</div><div class="value" id="stat-best">0</div></div>
+        <div class="stat"><div class="label">最大タイル</div><div class="value" id="stat-max">0</div></div>
+      </section>
+
+      <!-- COMPONENT: Board -->
+      <div class="board-wrap" id="board-wrap">
+        <div class="chain-preview" id="chain-preview"><small>合計</small><span id="chain-preview-num">0</span></div>
+        <div class="board" id="board" aria-label="ゲーム盤面"></div>
+        <svg class="chain-line" id="chain-line" aria-hidden="true"><polyline id="chain-polyline" points="" /></svg>
+
+        <!-- COMPONENT: Overlay -->
+        <div class="overlay" id="overlay">
+          <h2 id="overlay-title">ゲームオーバー</h2>
+          <p id="overlay-text"></p>
+          <div class="row">
+            <button class="btn" id="overlay-continue" type="button">続ける</button>
+            <button class="btn btn--primary" id="overlay-restart" type="button">新しいゲーム</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPONENT: Toolbar -->
+      <div class="toolbar">
+        <button class="btn" id="btn-undo" type="button">↩ 1手戻す</button>
+        <button class="btn btn--primary" id="btn-new" type="button">新しいゲーム</button>
+      </div>
+
+      <!-- COMPONENT: How to play -->
+      <details class="panel">
+        <summary>遊び方 <span class="chev">▼</span></summary>
+        <div class="body">
+          <p><strong>同じ数字のタイルを2つ以上</strong>、なぞってつなげると合体し、合計以上の2の累乗タイルになります（例：2＋2＋4 → 8）。</p>
+          <p>つなげた先では、<strong>同じ数字か、その2倍の数字</strong>へ進めます（例：2→2→4→8→16）。上下左右と斜め、すべての方向に進めます（設定で変更可）。</p>
+          <p>指を離すと合体し、空いた場所に新しいタイルが落ちてきます。つなげる組み合わせがなくなったらゲームオーバーです。</p>
+          <p><strong>タイルの見分け方：</strong>配色はパステル基調のまま、カラーユニバーサルデザインに基づき、隣り合う数字で色相と明るさを大きく変えています。さらに色だけに頼らず、数字ごとに<strong>模様（無地・斜線・ドット・逆斜線）と細い輪郭</strong>でも区別できます（設定でオフ可）。配色は設定の「テーマ」で<strong>パステル／ネオン</strong>を切り替えられます。ネオンテーマでは模様の代わりに、<strong>チューブ枠・数字グロー・LEDレベルバー・コーナーライト・パルスリング</strong>といった発光パターンで区別でき、設定で1つずつオン／オフできます。ネオンではタイルの<strong>面自体が中心の明るい同色相グラデーションと内側グローで発光</strong>し、数字のグリフも白に近い芯と3層のグローで光ります。背景に落ちる光は盤面全体で1層だけにまとめ、そこで色が混ざり合う軽量な作りにしています。</p>
+          <div class="legend" id="tile-legend" aria-label="タイルの色見本"></div>
+        </div>
+      </details>
+
+      <!-- COMPONENT: Settings -->
+      <details class="panel" id="settings-panel" open>
+        <summary>ゲーム設定 <span class="chev">▼</span></summary>
+        <div class="body" id="settings-body"><!-- 設定項目は JS の SETTINGS 定義から生成されます --></div>
+      </details>
+
+    </main>
+
+    <script>
+      "use strict";
+
+      /* ==========================================================
+         THEME — タイルの見た目（指数 → 色）
+         デザイン変更はここを書き換えるだけでOKです。
+         配列は指数 1（=2）から順に並び、最後まで来たら繰り返します。
+         ========================================================== */
+      var THEME = {
+        // 配色方針: パステル基調 × カラーユニバーサルデザイン（CUD）
+        // ・2 は空色から始め、数字が上がるごとに色相環を 60° ずつ回す。
+        //   6段階で一周し、7段階目以降は同じ色相を明度を変えて再利用する。
+        // ・色相だけでなく明度（HSLの L）も隣同士で 10 以上ジグザグに変え、
+        //   同時に画面に出る隣接タイル同士の背景コントラスト比を
+        //   すべて 1.29 以上・輝度差 0.18 以上にし、グレースケールでも
+        //   順序が読めるようにした（パステルの同明度グラデーションは廃止）。
+        // ・文字色は純黒ではなくタイルと同系色の濃色。背景との実測
+        //   コントラスト比は全色 5.40〜8.59:1 で WCAG AA（4.5:1）以上。
+        // ・色以外の手がかりとして、renderTiles が指数に応じて4種の模様
+        //   （無地／斜線／ドット／逆斜線）と同系色の細い輪郭リングを付ける。
+        //   模様・リングは同系濃色の低不透明度で、黒い要素は使わない。
+        // ・テーマ「ネオン」は同じ色相順・同じ明度ジグザグのまま彩度だけを
+        //   上げた別セット。文字コントラストは全色 5.04:1 以上を実測。
+        tileThemes: {
+          pastel: [
+            { bg: "#CAE8F6", ink: "#19516B" },  // 2     空色
+            { bg: "#B09ADF", ink: "#33196B" },  // 4     ラベンダー
+            { bg: "#F7D4EC", ink: "#6B1951" },  // 8     ピンク
+            { bg: "#F2B092", ink: "#6B3319" },  // 16    ピーチ
+            { bg: "#E2EEC9", ink: "#4B6317" },  // 32    黄緑
+            { bg: "#9AD6AD", ink: "#135327" },  // 64    ミント
+            { bg: "#D0EAF5", ink: "#19516B" },  // 128   空色（明度違い）
+            { bg: "#B4A1DE", ink: "#33196B" },  // 256   ラベンダー（明度違い）
+            { bg: "#F6DAED", ink: "#6B1951" },  // 512   ピンク（明度違い）
+            { bg: "#EFB59A", ink: "#6B3319" },  // 1024  ピーチ（明度違い）
+            { bg: "#E4EECE", ink: "#4B6317" },  // 2048  黄緑（明度違い）
+            { bg: "#9FD6B0", ink: "#135327" }   // 4096〜 ミント（明度違い・以降繰り返し）
+          ],
+          neon: [
+            { bg: "#2EB9FA", ink: "#031E2A" },  // 2     ネオン空色
+            { bg: "#7E47F5", ink: "#FFFFFF" },  // 4     ネオン紫
+            { bg: "#FA4CC3", ink: "#2A031E" },  // 8     ネオンピンク
+            { bg: "#FF6D29", ink: "#2A1003" },  // 16    ネオンオレンジ
+            { bg: "#B2F425", ink: "#1E2A03" },  // 32    ネオン黄緑
+            { bg: "#13EC58", ink: "#032A10" },  // 64    ネオン緑
+            { bg: "#06ACF9", ink: "#031E2A" },  // 128   ネオン空色（明度違い）
+            { bg: "#9264F7", ink: "#10032A" },  // 256   ネオン紫（明度違い）
+            { bg: "#FA42C0", ink: "#2A031E" },  // 512   ネオンピンク（明度違い）
+            { bg: "#FF8952", ink: "#2A1003" },  // 1024  ネオンオレンジ（明度違い）
+            { bg: "#BBF53D", ink: "#1E2A03" },  // 2048  ネオン黄緑（明度違い）
+            { bg: "#2FEE6C", ink: "#032A10" }   // 4096〜 ネオン緑（明度違い・以降繰り返し）
+          ]
+        }
+      };
+
+      /* ==========================================================
+         SETTINGS — ゲーム設定の定義
+         設定項目を増やすときは、ここに1エントリ追加するだけです。
+         type: "select" | "toggle"
+         appliesImmediately: true のものは新規ゲームなしで反映されます。
+         ========================================================== */
+      var SETTINGS = [
+        {
+          key: "theme", name: "テーマ", desc: "UIとタイルの配色セット（パステル基調／ネオン）",
+          type: "select", valueType: "string",
+          options: [
+            { value: "pastel", label: "パステル" },
+            { value: "neon", label: "ネオン" }
+          ],
+          defaultValue: "pastel", appliesImmediately: true
+        },
+        {
+          key: "cols", name: "盤面の列数", desc: "横に並ぶタイルの数",
+          type: "select", options: [4, 5, 6, 7], defaultValue: 5
+        },
+        {
+          key: "rows", name: "盤面の行数", desc: "縦に並ぶタイルの数",
+          type: "select", options: [5, 6, 7, 8], defaultValue: 6
+        },
+        {
+          key: "diagonal", name: "斜め接続", desc: "斜め方向のタイルもつなげられるようにします",
+          type: "toggle", defaultValue: true, appliesImmediately: true
+        },
+        {
+          key: "doubleStep", name: "2倍ステップ", desc: "チェーンの途中で「同じ数字→2倍の数字」へ進めるルール",
+          type: "toggle", defaultValue: true, appliesImmediately: true
+        },
+        {
+          key: "initMax", name: "初期タイルの最大値", desc: "ゲーム開始時に置かれるタイルの上限",
+          type: "select", options: [4, 8, 16, 32], defaultValue: 16
+        },
+        {
+          key: "spawnMin", name: "出現タイルの最小値", desc: "新しく落ちてくるタイルの下限",
+          type: "select", options: [2, 4, 8], defaultValue: 2
+        },
+        {
+          key: "spawnMax", name: "出現タイルの最大値", desc: "新しく落ちてくるタイルの上限",
+          type: "select", options: [8, 16, 32, 64], defaultValue: 16
+        },
+        {
+          key: "target", name: "目標タイル", desc: "このタイルを作るとクリア表示が出ます（到達後も続行可）",
+          type: "select",
+          options: [
+            { value: 512, label: "512" }, { value: 1024, label: "1024" },
+            { value: 2048, label: "2048" }, { value: 4096, label: "4096" },
+            { value: 0, label: "なし（エンドレス）" }
+          ],
+          defaultValue: 2048
+        },
+        {
+          key: "undoLimit", name: "アンドゥ回数", desc: "「1手戻す」を使える回数（1ゲームあたり）",
+          type: "select",
+          options: [
+            { value: 0, label: "使わない" }, { value: 1, label: "1回" },
+            { value: 3, label: "3回" }, { value: 5, label: "5回" },
+            { value: -1, label: "無制限" }
+          ],
+          defaultValue: 3
+        },
+        {
+          key: "pattern", name: "模様・枠線で区別", desc: "パステルテーマで、色に加えて模様と細い輪郭でもタイルを区別します（カラーユニバーサルデザイン）",
+          type: "toggle", defaultValue: true, appliesImmediately: true
+        },
+        {
+          key: "neonTube", name: "ネオン発光：チューブ枠", desc: "ネオンテーマ時、タイルの縁を光る管にします。数字が上がるほど枠が二重・三重になります",
+          type: "toggle", defaultValue: true, appliesImmediately: true
+        },
+        {
+          key: "neonNumGlow", name: "ネオン発光：数字グロー", desc: "ネオンテーマ時、数字のグリフ自体を白に近い芯＋同色系3層のグローで発光させます。数字が上がるほど光が強く広くなります",
+          type: "toggle", defaultValue: true, appliesImmediately: true
+        },
+        {
+          key: "neonLed", name: "ネオン発光：LEDレベルバー", desc: "ネオンテーマ時、タイル下部に光るバーを表示します。本数＝指数（2は1本、4は2本…）です",
+          type: "toggle", defaultValue: true, appliesImmediately: true
+        },
+        {
+          key: "neonCorner", name: "ネオン発光：コーナーライト", desc: "ネオンテーマ時、四隅のライトが位に応じて点灯します（1隅→対角→3隅→全隅）",
+          type: "toggle", defaultValue: false, appliesImmediately: true
+        },
+        {
+          key: "neonPulse", name: "ネオン発光：パルスリング", desc: "ネオンテーマ時、合体した瞬間に同心の光のリングが外へ広がります。高位ほどリングが多くなります",
+          type: "toggle", defaultValue: true, appliesImmediately: true
+        },
+        {
+          key: "animation", name: "アニメーション", desc: "タイルの出現・合体時の動き",
+          type: "toggle", defaultValue: true, appliesImmediately: true
+        },
+        {
+          key: "sound", name: "サウンド", desc: "接続・合体時の効果音",
+          type: "toggle", defaultValue: false, appliesImmediately: true
+        }
+      ];
+
+      /* ==========================================================
+         設定ストア（メモリ内のみ保持）
+         ========================================================== */
+      var settings = {};
+      SETTINGS.forEach(function (s) { settings[s.key] = s.defaultValue; });
+
+      /* ==========================================================
+         ゲーム状態
+         grid: 指数（2^e）の2次元配列。0 は空き。
+         ========================================================== */
+      var state = {
+        grid: [],
+        score: 0,
+        best: 0,
+        moves: 0,
+        undoLeft: 0,
+        history: [],     // アンドゥ用スナップショット
+        chain: [],       // 現在のチェーン [{r, c}, ...]
+        won: false,
+        over: false
+      };
+
+      var boardEl = document.getElementById("board");
+      var wrapEl = document.getElementById("board-wrap");
+      var previewEl = document.getElementById("chain-preview");
+      var previewNumEl = document.getElementById("chain-preview-num");
+      var polylineEl = document.getElementById("chain-polyline");
+      var overlayEl = document.getElementById("overlay");
+      var tileEls = []; // grid と対応する DOM
+
+      /* ---------- ユーティリティ ---------- */
+      function valueOf(exp) { return Math.pow(2, exp); }
+      function expOfValue(v) { return Math.round(Math.log2(v)); }
+      function tileColor(exp) {
+        var set = THEME.tileThemes[settings.theme] || THEME.tileThemes.pastel;
+        return set[(exp - 1) % set.length];
+      }
+      function resultExpFor(sum) {
+        var e = Math.ceil(Math.log2(sum));
+        return Math.max(e, 1);
+      }
+      function weightedExp(minExp, maxExp) {
+        // 小さい数字ほど出やすい重み付き抽選
+        var pool = [];
+        for (var e = minExp; e <= maxExp; e++) {
+          var w = maxExp - e + 1;
+          for (var i = 0; i < w * w; i++) pool.push(e);
+        }
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      /* ---------- サウンド（WebAudio の短いトーン） ---------- */
+      var audioCtx = null;
+      function beep(freq, dur) {
+        if (!settings.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(); osc.stop(audioCtx.currentTime + dur);
+        } catch (e) { /* 音が出ない環境では無視 */ }
+      }
+
+      /* ==========================================================
+         COMPONENT: Board / Tile の描画
+         ========================================================== */
+      function buildBoard() {
+        metricsCache = null;
+        boardEl.innerHTML = "";
+        tileEls = [];
+        boardEl.style.gridTemplateColumns = "repeat(" + settings.cols + ", 1fr)";
+        for (var r = 0; r < settings.rows; r++) {
+          tileEls.push([]);
+          for (var c = 0; c < settings.cols; c++) {
+            var el = document.createElement("div");
+            el.className = "tile";
+            el.dataset.r = r;
+            el.dataset.c = c;
+            var num = document.createElement("span");
+            num.className = "num";
+            el.appendChild(num);
+            // ネオン発光パターン用のオーバーレイ要素（パステルでは非表示のまま）
+            var corners = document.createElement("div");
+            corners.className = "fx-corners";
+            el.appendChild(corners);
+            var leds = document.createElement("div");
+            leds.className = "leds";
+            el.appendChild(leds);
+            boardEl.appendChild(el);
+            tileEls[r].push(el);
+          }
+        }
+      }
+
+      function renderTiles(anim) {
+        for (var r = 0; r < settings.rows; r++) {
+          for (var c = 0; c < settings.cols; c++) {
+            var exp = state.grid[r][c];
+            var el = tileEls[r][c];
+            var numEl = el.querySelector(".num");
+            el.classList.remove("spawn", "merged");
+            if (exp > 0) {
+              var v = valueOf(exp);
+              var col = tileColor(exp);
+              el.classList.add("filled");
+              el.style.setProperty("--tile-bg", col.bg);
+              el.style.setProperty("--tile-ink", col.ink);
+              // 模様は指数の4種サイクル（隣同士は必ず違う模様になる）
+              el.dataset.pattern = String((exp - 1) % 4);
+              el.dataset.digits = String(v).length;
+              // ネオン発光パターン用の位情報（tier=大まかな位、cstage=周期）
+              el.dataset.tier = String(exp <= 4 ? 1 : exp <= 8 ? 2 : 3);
+              el.dataset.cstage = String((exp - 1) % 4 + 1);
+              // LEDレベルバー: 本数＝指数（最大12本）
+              var ledsEl = el.querySelector(".leds");
+              ledsEl.innerHTML = "";
+              var barCount = Math.min(exp, 12);
+              for (var b = 0; b < barCount; b++) ledsEl.appendChild(document.createElement("i"));
+              numEl.textContent = v;
+              if (anim && anim.spawn && anim.spawn[r + "," + c]) el.classList.add("spawn");
+              if (anim && anim.mergedAt && anim.mergedAt.r === r && anim.mergedAt.c === c) {
+                el.classList.add("merged");
+                // 発光⑤ パルスリング: 合体時に同心リングを広げる（高位ほど多い）
+                if (settings.theme === "neon" && settings.neonPulse && settings.animation) {
+                  var rings = exp <= 4 ? 1 : exp <= 8 ? 2 : 3;
+                  for (var ri = 0; ri < rings; ri++) {
+                    var ring = document.createElement("div");
+                    ring.className = "pulse-ring";
+                    ring.style.animationDelay = (ri * 110) + "ms";
+                    el.appendChild(ring);
+                    (function (node) { setTimeout(function () { node.remove(); }, 1400); })(ring);
+                  }
+                }
+              }
+            } else {
+              el.classList.remove("filled");
+              delete el.dataset.pattern;
+              delete el.dataset.tier;
+              delete el.dataset.cstage;
+              el.querySelector(".leds").innerHTML = "";
+              numEl.textContent = "";
+            }
+          }
+        }
+      }
+
+      function renderStats() {
+        document.getElementById("stat-score").textContent = state.score.toLocaleString();
+        document.getElementById("stat-best").textContent = state.best.toLocaleString();
+        var max = 0;
+        state.grid.forEach(function (row) {
+          row.forEach(function (e) { if (e > max) max = e; });
+        });
+        document.getElementById("stat-max").textContent = max ? valueOf(max).toLocaleString() : "0";
+        var undoBtn = document.getElementById("btn-undo");
+        undoBtn.disabled = state.history.length === 0 || state.undoLeft === 0;
+        undoBtn.textContent = settings.undoLimit === -1
+          ? "↩ 1手戻す"
+          : "↩ 1手戻す（残り" + Math.max(state.undoLeft, 0) + "）";
+      }
+
+      /* ==========================================================
+         ゲームロジック
+         ========================================================== */
+      function newGame() {
+        state.grid = [];
+        for (var r = 0; r < settings.rows; r++) {
+          var row = [];
+          for (var c = 0; c < settings.cols; c++) {
+            row.push(weightedExp(expOfValue(settings.spawnMin), expOfValue(settings.initMax)));
+          }
+          state.grid.push(row);
+        }
+        state.score = 0;
+        state.moves = 0;
+        state.history = [];
+        state.undoLeft = settings.undoLimit;
+        state.chain = [];
+        state.won = false;
+        state.over = false;
+        hideOverlay();
+        buildBoard();
+        renderTiles(null);
+        renderStats();
+        updateChainUI();
+      }
+
+      function neighbors(r, c) {
+        var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        if (settings.diagonal) dirs = dirs.concat([[-1, -1], [-1, 1], [1, -1], [1, 1]]);
+        var out = [];
+        dirs.forEach(function (d) {
+          var nr = r + d[0], nc = c + d[1];
+          if (nr >= 0 && nr < settings.rows && nc >= 0 && nc < settings.cols) out.push([nr, nc]);
+        });
+        return out;
+      }
+
+      function canExtend(chain, r, c) {
+        if (chain.length === 0) return true;
+        var last = chain[chain.length - 1];
+        if (Math.abs(last.r - r) > 1 || Math.abs(last.c - c) > 1) return false;
+        if (!settings.diagonal && last.r !== r && last.c !== c) return false;
+        var lastExp = state.grid[last.r][last.c];
+        var exp = state.grid[r][c];
+        if (chain.length === 1) return exp === lastExp; // 最初の2つは同数必須
+        if (exp === lastExp) return true;
+        if (settings.doubleStep && exp === lastExp + 1) return true;
+        return false;
+      }
+
+      function chainSum(chain) {
+        return chain.reduce(function (acc, p) { return acc + valueOf(state.grid[p.r][p.c]); }, 0);
+      }
+
+      function hasAnyMove() {
+        for (var r = 0; r < settings.rows; r++) {
+          for (var c = 0; c < settings.cols; c++) {
+            var ns = neighbors(r, c);
+            for (var i = 0; i < ns.length; i++) {
+              if (state.grid[ns[i][0]][ns[i][1]] === state.grid[r][c]) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function commitChain() {
+        var chain = state.chain;
+        if (chain.length < 2) { state.chain = []; updateChainUI(); return; }
+
+        // アンドゥ用スナップショット
+        state.history.push({
+          grid: state.grid.map(function (row) { return row.slice(); }),
+          score: state.score
+        });
+        if (state.history.length > 50) state.history.shift();
+
+        var sum = chainSum(chain);
+        var resExp = resultExpFor(sum);
+        var last = chain[chain.length - 1];
+
+        chain.forEach(function (p) { state.grid[p.r][p.c] = 0; });
+        state.grid[last.r][last.c] = resExp;
+        state.score += valueOf(resExp);
+        state.moves++;
+        if (state.score > state.best) state.best = state.score;
+
+        // 重力＋新規タイル補充
+        var spawned = {};
+        for (var c = 0; c < settings.cols; c++) {
+          var stack = [];
+          for (var r = settings.rows - 1; r >= 0; r--) {
+            if (state.grid[r][c] > 0) stack.push(state.grid[r][c]);
+          }
+          for (var rr = settings.rows - 1; rr >= 0; rr--) {
+            if (stack.length) {
+              state.grid[rr][c] = stack.shift();
+            } else {
+              state.grid[rr][c] = weightedExp(expOfValue(settings.spawnMin), expOfValue(settings.spawnMax));
+              spawned[rr + "," + c] = true;
+            }
+          }
+        }
+
+        state.chain = [];
+        updateChainUI();
+        renderTiles({ spawn: spawned, mergedAt: last });
+        renderStats();
+        beep(520 + resExp * 30, 0.15);
+
+        // 目標到達チェック
+        if (settings.target > 0 && !state.won && valueOf(resExp) >= settings.target) {
+          state.won = true;
+          showOverlay(
+            "🎉 " + settings.target.toLocaleString() + " 到達！",
+            "目標タイルを作りました。スコア " + state.score.toLocaleString() + " 点。このまま続けることもできます。",
+            true
+          );
+          return;
+        }
+        // ゲームオーバーチェック
+        if (!hasAnyMove()) {
+          state.over = true;
+          showOverlay(
+            "ゲームオーバー",
+            "つなげられる組み合わせがなくなりました。最終スコア " + state.score.toLocaleString() + " 点です。",
+            false
+          );
+        }
+      }
+
+      function undo() {
+        if (!state.history.length || state.undoLeft === 0) return;
+        var snap = state.history.pop();
+        state.grid = snap.grid;
+        state.score = snap.score;
+        if (settings.undoLimit > 0) state.undoLeft--;
+        state.chain = [];
+        state.over = false;
+        hideOverlay();
+        updateChainUI();
+        renderTiles(null);
+        renderStats();
+      }
+
+      /* ==========================================================
+         チェーン（なぞり）操作
+         ========================================================== */
+      /* 座標換算はすべてここに一本化する。
+         以前は elementFromPoint でタイルを引いていたが、チェーン中のタイルは
+         transform: scale で膨らむため、その見た目が隣のタイルの領域まで
+         ヒットテストを横取りし、指の位置より判定が先行してズレて見えた。
+         タイル間の隙間（gap）では盤面自体が返り、なぞりが途切れて
+         選択しにくくもなっていた。軌跡の線も変形込みの rect から引いて
+         いたので、指・判定・線が別々の経路で食い違っていた。
+         盤面の実寸（矩形・padding・gap・列数/行数）から割り出す幾何計算に
+         統一し、指の位置・タイル判定・線の座標を同じ原点でそろえる。
+         隙間は中点で隣のタイルに割り当てるので、隙間上でも判定が途切れない */
+      var metricsCache = null;
+      function boardMetrics() {
+        var rect = boardEl.getBoundingClientRect();
+        if (metricsCache &&
+            metricsCache.rect.left === rect.left && metricsCache.rect.top === rect.top &&
+            metricsCache.rect.width === rect.width && metricsCache.rect.height === rect.height) {
+          return metricsCache;
+        }
+        var cs = getComputedStyle(boardEl);
+        var padL = parseFloat(cs.paddingLeft) || 0;
+        var padT = parseFloat(cs.paddingTop) || 0;
+        var padR = parseFloat(cs.paddingRight) || 0;
+        var padB = parseFloat(cs.paddingBottom) || 0;
+        var gapX = parseFloat(cs.columnGap) || 0;
+        var gapY = parseFloat(cs.rowGap) || 0;
+        metricsCache = {
+          rect: rect, padL: padL, padT: padT,
+          gapX: gapX, gapY: gapY,
+          cellW: (rect.width - padL - padR - gapX * (settings.cols - 1)) / settings.cols,
+          cellH: (rect.height - padT - padB - gapY * (settings.rows - 1)) / settings.rows
+        };
+        return metricsCache;
+      }
+
+      function tileFromPoint(x, y) {
+        var m = boardMetrics();
+        var lx = x - m.rect.left - m.padL;
+        var ly = y - m.rect.top - m.padT;
+        var innerW = m.cellW * settings.cols + m.gapX * (settings.cols - 1);
+        var innerH = m.cellH * settings.rows + m.gapY * (settings.rows - 1);
+        // 盤面の padding の内側までを端タイルの判定に含める
+        if (lx < -m.padL || ly < -m.padT || lx > innerW + m.gapX || ly > innerH + m.gapY) return null;
+        var c = Math.floor((lx + m.gapX / 2) / (m.cellW + m.gapX));
+        var r = Math.floor((ly + m.gapY / 2) / (m.cellH + m.gapY));
+        if (c < 0) c = 0; if (c > settings.cols - 1) c = settings.cols - 1;
+        if (r < 0) r = 0; if (r > settings.rows - 1) r = settings.rows - 1;
+        return { r: r, c: c };
+      }
+
+      /* タイル中心の座標（board-wrap 左上を原点とする SVG 用）。
+         変形前のレイアウト寸法から出すので、scale 中でも中心は動かない */
+      function tileCenter(r, c) {
+        var m = boardMetrics();
+        var wrapRect = wrapEl.getBoundingClientRect();
+        return {
+          x: m.rect.left - wrapRect.left + m.padL + c * (m.cellW + m.gapX) + m.cellW / 2,
+          y: m.rect.top - wrapRect.top + m.padT + r * (m.cellH + m.gapY) + m.cellH / 2
+        };
+      }
+
+      /* ドラッグ中の指の位置（クライアント座標）。軌跡の末端を指に追随させる */
+      var pointerPos = null;
+
+      function drawChainLine() {
+        if (state.chain.length === 0) {
+          polylineEl.setAttribute("points", "");
+          return;
+        }
+        var pts = state.chain.map(function (p) {
+          var ctr = tileCenter(p.r, p.c);
+          return ctr.x + "," + ctr.y;
+        });
+        if (dragging && pointerPos) {
+          var wrapRect = wrapEl.getBoundingClientRect();
+          pts.push((pointerPos.x - wrapRect.left) + "," + (pointerPos.y - wrapRect.top));
+        }
+        polylineEl.setAttribute("points", pts.length > 1 ? pts.join(" ") : "");
+      }
+
+      function inChain(r, c) {
+        for (var i = 0; i < state.chain.length; i++) {
+          if (state.chain[i].r === r && state.chain[i].c === c) return i;
+        }
+        return -1;
+      }
+
+      function updateChainUI() {
+        // タイルのハイライト
+        for (var r = 0; r < settings.rows; r++) {
+          for (var c = 0; c < settings.cols; c++) {
+            tileEls[r][c].classList.remove("in-chain", "is-last");
+          }
+        }
+        state.chain.forEach(function (p, i) {
+          tileEls[p.r][p.c].classList.add("in-chain");
+          if (i === state.chain.length - 1) tileEls[p.r][p.c].classList.add("is-last");
+        });
+        // 接続ライン（判定と同じ幾何換算で引く）
+        drawChainLine();
+        // 合計プレビュー
+        if (state.chain.length >= 2) {
+          var res = valueOf(resultExpFor(chainSum(state.chain)));
+          previewNumEl.textContent = res.toLocaleString();
+          previewEl.classList.add("show");
+        } else {
+          previewEl.classList.remove("show");
+        }
+      }
+
+      var dragging = false;
+      function processDragPoint(x, y) {
+        pointerPos = { x: x, y: y };
+        var pos = tileFromPoint(x, y);
+        if (!pos) { drawChainLine(); return; }
+        var chain = state.chain;
+        var last = chain[chain.length - 1];
+        if (pos.r === last.r && pos.c === last.c) { drawChainLine(); return; }
+        // 1つ前に戻ったらチェーンを巻き戻す
+        if (chain.length > 1) {
+          var prev = chain[chain.length - 2];
+          if (pos.r === prev.r && pos.c === prev.c) {
+            chain.pop();
+            updateChainUI();
+            return;
+          }
+        }
+        if (inChain(pos.r, pos.c) >= 0) { drawChainLine(); return; }
+        if (canExtend(chain, pos.r, pos.c)) {
+          chain.push(pos);
+          updateChainUI();
+          beep(330 + chain.length * 24, 0.05);
+        } else {
+          drawChainLine();
+        }
+      }
+      boardEl.addEventListener("pointerdown", function (e) {
+        if (state.over) return;
+        var pos = tileFromPoint(e.clientX, e.clientY);
+        if (!pos) return;
+        e.preventDefault();
+        // 以降の move/up は盤面が受け取る（指が少し外れても途切れない）
+        try { boardEl.setPointerCapture(e.pointerId); } catch (err) { /* 未対応環境では無視 */ }
+        dragging = true;
+        pointerPos = { x: e.clientX, y: e.clientY };
+        state.chain = [pos];
+        updateChainUI();
+        beep(330, 0.05);
+      });
+      boardEl.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        // 速くなぞるとイベントが間引かれ、途中のタイルを取りこぼす。
+        // 合体済みイベントをすべて通して軌跡どおりに判定する
+        var evts = (typeof e.getCoalescedEvents === "function") ? e.getCoalescedEvents() : [];
+        if (!evts || evts.length === 0) evts = [e];
+        for (var i = 0; i < evts.length; i++) {
+          processDragPoint(evts[i].clientX, evts[i].clientY);
+        }
+      });
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        pointerPos = null;
+        commitChain();
+      }
+      boardEl.addEventListener("pointerup", endDrag);
+      boardEl.addEventListener("pointercancel", endDrag);
+      boardEl.addEventListener("pointerleave", function () { /* 盤外に出ても継続し、up で確定 */ });
+
+      /* ==========================================================
+         COMPONENT: Overlay
+         ========================================================== */
+      function showOverlay(title, text, canContinue) {
+        document.getElementById("overlay-title").textContent = title;
+        document.getElementById("overlay-text").textContent = text;
+        document.getElementById("overlay-continue").style.display = canContinue ? "" : "none";
+        overlayEl.classList.add("show");
+      }
+      function hideOverlay() { overlayEl.classList.remove("show"); }
+      document.getElementById("overlay-continue").addEventListener("click", hideOverlay);
+      document.getElementById("overlay-restart").addEventListener("click", newGame);
+
+      /* ==========================================================
+         ツールバー
+         ========================================================== */
+      document.getElementById("btn-new").addEventListener("click", newGame);
+      document.getElementById("btn-undo").addEventListener("click", undo);
+
+      /* ==========================================================
+         COMPONENT: Settings（SETTINGS 定義からフォームを生成）
+         ========================================================== */
+      function optionLabel(s, opt) {
+        return (opt && typeof opt === "object") ? opt.label : String(opt);
+      }
+      function optionValue(opt) {
+        return (opt && typeof opt === "object") ? opt.value : opt;
+      }
+
+      function buildSettings() {
+        var body = document.getElementById("settings-body");
+        body.innerHTML = "";
+
+        SETTINGS.forEach(function (s) {
+          var row = document.createElement("div");
+          row.className = "setting";
+
+          var meta = document.createElement("div");
+          meta.className = "meta";
+          var name = document.createElement("div");
+          name.className = "name";
+          name.textContent = s.name;
+          var desc = document.createElement("div");
+          desc.className = "desc";
+          desc.textContent = s.desc;
+          meta.appendChild(name);
+          meta.appendChild(desc);
+          row.appendChild(meta);
+
+          if (s.type === "select") {
+            var sel = document.createElement("select");
+            sel.setAttribute("aria-label", s.name);
+            s.options.forEach(function (opt) {
+              var o = document.createElement("option");
+              o.value = optionValue(opt);
+              o.textContent = optionLabel(s, opt);
+              if (optionValue(opt) === settings[s.key]) o.selected = true;
+              sel.appendChild(o);
+            });
+            sel.addEventListener("change", function () {
+              settings[s.key] = s.valueType === "string" ? sel.value : Number(sel.value);
+              onSettingChanged(s);
+            });
+            row.appendChild(sel);
+          } else if (s.type === "toggle") {
+            var label = document.createElement("label");
+            label.className = "switch";
+            var input = document.createElement("input");
+            input.type = "checkbox";
+            input.checked = !!settings[s.key];
+            input.setAttribute("aria-label", s.name);
+            input.addEventListener("change", function () {
+              settings[s.key] = input.checked;
+              onSettingChanged(s);
+            });
+            label.appendChild(input);
+            row.appendChild(label);
+          }
+          body.appendChild(row);
+        });
+
+        var note = document.createElement("p");
+        note.className = "settings-note";
+        note.textContent = "盤面サイズや出現タイルなどの設定は、「設定を適用して新しいゲーム」ボタンで反映されます。テーマ・ネオン発光・斜め接続・2倍ステップ・模様・枠線・アニメーション・サウンドはすぐに反映されます。";
+        body.appendChild(note);
+
+        var apply = document.createElement("button");
+        apply.className = "btn btn--primary";
+        apply.type = "button";
+        apply.textContent = "設定を適用して新しいゲーム";
+        apply.addEventListener("click", newGame);
+        body.appendChild(apply);
+      }
+
+      function applyTheme() {
+        if (settings.theme === "neon") document.body.dataset.theme = "neon";
+        else delete document.body.dataset.theme;
+      }
+
+      /* ネオン発光パターンのオン／オフを body クラスへ反映（CSS側で出し分ける） */
+      function applyFxClasses() {
+        var b = document.body;
+        b.classList.toggle("fx-tube", !!settings.neonTube);
+        b.classList.toggle("fx-numglow", !!settings.neonNumGlow);
+        b.classList.toggle("fx-led", !!settings.neonLed);
+        b.classList.toggle("fx-corner", !!settings.neonCorner);
+        b.classList.toggle("fx-pulse", !!settings.neonPulse);
+      }
+
+      function onSettingChanged(s) {
+        if (s.key === "theme") {
+          applyTheme();
+          renderTiles(null);
+          buildLegend();
+        }
+        if (s.key === "animation") {
+          document.body.classList.toggle("no-anim", !settings.animation);
+        }
+        if (s.key === "pattern") {
+          document.body.classList.toggle("no-pattern", !settings.pattern);
+        }
+        if (s.key.indexOf("neon") === 0) {
+          applyFxClasses();
+        }
+        if (s.key === "undoLimit") {
+          state.undoLeft = settings.undoLimit;
+          renderStats();
+        }
+        // appliesImmediately 以外は次回新規ゲームで反映（UI上の注記どおり）
+      }
+
+      /* ==========================================================
+         COMPONENT: Legend（タイル凡例を THEME から生成）
+         ========================================================== */
+      function buildLegend() {
+        var legend = document.getElementById("tile-legend");
+        if (!legend) return;
+        legend.innerHTML = "";
+        var set = THEME.tileThemes[settings.theme] || THEME.tileThemes.pastel;
+        set.forEach(function (col, i) {
+          var chip = document.createElement("span");
+          chip.className = "chip";
+          var exp = i + 1;
+          chip.textContent = valueOf(exp).toLocaleString();
+          chip.style.backgroundColor = col.bg;
+          chip.style.color = col.ink;
+          if (settings.theme === "neon") {
+            // ネオンの凡例は模様を使わず、盤面と同じく面のグラデーション＋グローで見せる
+            chip.style.backgroundImage = "radial-gradient(circle at 50% 32%, #ffffff59 0%, " + col.bg + " 46%, " + col.bg + " 100%)";
+            chip.style.boxShadow = "inset 0 0 10px " + col.bg + ", 0 0 12px " + col.bg + ", 0 0 24px " + col.bg + "4d";
+            legend.appendChild(chip);
+            return;
+          }
+          chip.style.boxShadow = "inset 0 0 0 2px " + col.ink + "6b";
+          // 盤面と同じ模様ルールを凡例にも適用する
+          var pattern = (exp - 1) % 4;
+          if (pattern === 1 || pattern === 3) {
+            chip.style.backgroundImage = "repeating-linear-gradient(" + (pattern === 1 ? "45deg" : "-45deg") +
+              ", " + col.ink + "21 0 5px, transparent 5px 12px)";
+          } else if (pattern === 2) {
+            chip.style.backgroundImage = "radial-gradient(circle, " + col.ink + "2b 2px, transparent 2.6px)";
+            chip.style.backgroundSize = "12px 12px";
+          }
+          legend.appendChild(chip);
+        });
+      }
+
+      /* ---------- 起動 ---------- */
+      applyTheme();
+      applyFxClasses();
+      buildSettings();
+      buildLegend();
+      newGame();
+    </script>
+  </body>
+</html>
