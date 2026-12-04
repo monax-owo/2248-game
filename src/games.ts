@@ -19,6 +19,7 @@ import Connect4 from "./pages/Connect4.js";
 import OneTouch from "./pages/OneTouch.js";
 import Snake from "./pages/Snake.js";
 import Breakout from "./pages/Breakout.js";
+import Memory from "./pages/Memory.js";
 
 export interface GameEntry {
   id: string;
@@ -139,5 +140,12 @@ export const GAMES: GameEntry[] = [
     description: "パドルでボールを跳ね返してブロックを全部消す",
     path: "/breakout",
     component: Breakout,
+  },
+  {
+    id: "memory",
+    title: "神経衰弱",
+    description: "カードをめくって同じ絵柄のペアをそろえる",
+    path: "/memory",
+    component: Memory,
   },
 ];

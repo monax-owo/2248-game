@@ -744,3 +744,40 @@
   margin: var(--space-10) 0 0;
   font-size: 0.9rem;
 }
+
+/* ==========================================================
+   神経衰弱
+   ========================================================== */
+.mm-board {
+  display: grid;
+  gap: var(--gap);
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mm-card {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--board-bg);
+  color: var(--ink-soft);
+  font-size: 1.3rem;
+  font-weight: 700;
+  padding: 0;
+  cursor: pointer;
+  min-height: 0;
+  transition: background var(--dur), color var(--dur);
+}
+.mm-card.up {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.mm-card.done {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  cursor: default;
+}
