@@ -122,3 +122,101 @@
   opacity: 0;
 }
 .circuit-tile.on .core-ring { opacity: 0.45; }
+
+/* ==========================================================
+   テトリス
+   ========================================================== */
+.stats.cols-1 { grid-template-columns: 1fr; }
+.tetris-wrap {
+  display: flex;
+  gap: var(--space-14);
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.tetris-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 2px;
+  background: var(--board-bg);
+  border-radius: var(--radius);
+  padding: var(--gap);
+  box-shadow: var(--shadow);
+  width: min(78vw, 320px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tetris-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  background: var(--cell-bg);
+}
+.tetris-cell[data-piece] {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.tetris-cell[data-piece="1"] { background: var(--tile-1-bg); }
+.tetris-cell[data-piece="2"] { background: var(--tile-2-bg); }
+.tetris-cell[data-piece="3"] { background: var(--tile-3-bg); }
+.tetris-cell[data-piece="4"] { background: var(--tile-4-bg); }
+.tetris-cell[data-piece="5"] { background: var(--tile-5-bg); }
+.tetris-cell[data-piece="6"] { background: var(--tile-6-bg); }
+.tetris-cell[data-piece="7"] { background: var(--tile-7-bg); }
+.tetris-cell[data-ghost="1"] {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.tetris-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  flex: 1 1 140px;
+  min-width: 130px;
+}
+.tetris-next {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-10) var(--space-12);
+}
+.tetris-next .label {
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  color: var(--ink-soft);
+  letter-spacing: var(--tracking-wide);
+  margin-bottom: var(--space-6);
+}
+.tetris-next-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  max-width: 96px;
+}
+.tetris-cell.mini { background: transparent; box-shadow: none; }
+.tetris-cell.mini[data-piece] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 14%, transparent); }
+.tetris-cell.mini[data-piece="1"] { background: var(--tile-1-bg); }
+.tetris-cell.mini[data-piece="2"] { background: var(--tile-2-bg); }
+.tetris-cell.mini[data-piece="3"] { background: var(--tile-3-bg); }
+.tetris-cell.mini[data-piece="4"] { background: var(--tile-4-bg); }
+.tetris-cell.mini[data-piece="5"] { background: var(--tile-5-bg); }
+.tetris-cell.mini[data-piece="6"] { background: var(--tile-6-bg); }
+.tetris-cell.mini[data-piece="7"] { background: var(--tile-7-bg); }
+.tetris-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  text-align: center;
+  padding: var(--space-20);
+  z-index: var(--z-overlay);
+}
+.tetris-overlay .msg { font-weight: 900; font-size: var(--fs-overlay-title); }
+.tetris-overlay .sub { color: var(--ink-soft); font-size: var(--fs-body); }
+.tetris-controls { display: flex; gap: var(--gap); }
+.tetris-controls .btn { flex: 1 1 0; font-size: var(--fs-preview); }
