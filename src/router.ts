@@ -22,4 +22,6 @@ export const routes = defineRoutes([
   { path: "*404", component: NotFound },
 ]);
 
-export const Router = createRouter({ routes });
+// base は Vite の base 設定（import.meta.env.BASE_URL）と一致させる。
+// 開発時は "/"、本番は GitHub Pages のサブパス "/2248-game/"。
+export const Router = createRouter({ routes, base: import.meta.env.BASE_URL });
