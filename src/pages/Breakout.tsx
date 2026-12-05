@@ -1,6 +1,7 @@
 // ブロック崩し ゲーム画面（ルート: /breakout）
 // ロジックは src/games/breakout.ts。操作: ポインタ移動 / 矢印キー、クリックやスペースで発射。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   BK_COLS, BK_PADDLE_Y, BK_DIFFICULTIES, createGame, launch, setPaddle,
   stepGame, brickRect, bricksLeft,
@@ -93,7 +94,7 @@ export default function Breakout() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

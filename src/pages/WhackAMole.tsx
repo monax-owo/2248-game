@@ -1,6 +1,7 @@
 // モグラたたき ゲーム画面（ルート: /whackamole）
 // ロジック（難易度・穴選び・得点）は src/games/whackamole.ts。時間管理はここ。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   WM_DIFFICULTIES, HIT_POINTS, nextSpawnDelay, pickHole,
 } from "../games/whackamole.js";
@@ -119,7 +120,7 @@ export default function WhackAMole() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

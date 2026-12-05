@@ -1,4 +1,6 @@
 // 未対応パス用（ルート: *404）
+import { url } from "../link.js";
+
 export default function NotFound() {
   return (
     <main class="page">
@@ -7,7 +9,7 @@ export default function NotFound() {
         <p>このページは存在しません</p>
       </header>
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブへ戻る</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブへ戻る</a>
       </nav>
     </main>
   );

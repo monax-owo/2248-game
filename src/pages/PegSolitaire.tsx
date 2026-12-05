@@ -1,6 +1,7 @@
 // ペグソリティア ゲーム画面（ルート: /pegsolitaire）
 // ロジックは src/games/pegsolitaire.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   PS_SIZE, PS_DIFFICULTIES, CENTER,
   isValidCell, legalMoves, applyMove, countPegs, hasMoves,
@@ -84,7 +85,7 @@ export default function PegSolitaire() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

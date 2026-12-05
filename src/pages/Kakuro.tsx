@@ -2,6 +2,7 @@
 // 黒マスのヒント（右=横の合計、下=縦の合計）に合うよう 1〜9 を入れる。
 // ロジックは src/games/kakuro.ts（生成は一意解保証）。
 import { createSignal, createMemo, createEffect, onCleanup, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   KK_DIFFICULTIES, generateKakuro, kakuroConflicts, isKakuroSolved, kakuroEmptyCount,
 } from "../games/kakuro.js";
@@ -124,7 +125,7 @@ export default function Kakuro() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

@@ -1,6 +1,7 @@
 // 神経衰弱 ゲーム画面（ルート: /memory）
 // ロジックは src/games/memory.ts。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   MM_DIFFICULTIES, MM_GLYPHS, createDeck, isPair, matchedPairs, isCleared,
 } from "../games/memory.js";
@@ -84,7 +85,7 @@ export default function Memory() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

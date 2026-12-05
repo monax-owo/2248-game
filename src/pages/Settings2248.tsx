@@ -1,6 +1,7 @@
 // 2248 設定画面（ルート: /2248/settings）
 // 旧設定パネル（details）を独立画面にしたもの。項目は SETTINGS 定義から生成する。
 import { For, Show } from "solid-js";
+import { url } from "../link.js";
 import { SETTINGS, settings } from "../state.js";
 import type { SettingDef, SettingValue } from "../state.js";
 import { onSettingChanged, optionLabel, optionValue } from "../ui.js";
@@ -64,8 +65,8 @@ export default function Settings2248() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/2248">← ゲームに戻る</a>
-        <a class="btn btn--ghost" href="/">ハブ</a>
+        <a class="btn btn--ghost" href={url("/2248")}>← ゲームに戻る</a>
+        <a class="btn btn--ghost" href={url("/")}>ハブ</a>
       </nav>
 
       <section class="panel">

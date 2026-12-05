@@ -2,6 +2,7 @@
 // カードをタップして選択し、置き先をタップする2段階操作。
 // ダブルタップ（ダブルクリック）で組札へ自動移動。ロジックは src/games/klondike.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   KD_DIFFICULTIES, KD_SUITS, KD_RANK_LABELS, isRed, cardLabel,
   deal, drawOrRecycle, canDrawOrRecycle, topOf,
@@ -188,7 +189,7 @@ export default function Klondike() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

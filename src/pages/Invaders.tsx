@@ -2,6 +2,7 @@
 // ロジックは src/games/invaders.ts。Canvas 描画。
 // 操作: ←→/AD 移動、スペース 発射。タッチボタン併設。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   IV_W, IV_H, IV_COLS, IV_ROWS, IV_ENEMY_W, IV_ENEMY_H, IV_PLAYER_Y, IV_GROUND_Y,
   IV_DIFFICULTIES, createGame, stepGame, enemyPos, aliveCount,
@@ -193,7 +194,7 @@ export default function Invaders() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

@@ -1,6 +1,7 @@
 // マインスイーパ ゲーム画面（ルート: /minesweeper）
 // ロジックは src/games/minesweeper.ts。地雷は初手クリック後に安全配置する。
 import { createSignal, createMemo, createEffect, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   MS_DIFFICULTIES, generateMines, computeNumbers, revealCells, isWin,
 } from "../games/minesweeper.js";
@@ -120,7 +121,7 @@ export default function Minesweeper() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

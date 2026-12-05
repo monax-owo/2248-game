@@ -1,6 +1,7 @@
 // ワードル風 単語当て ゲーム画面（ルート: /wordle）
 // ロジックは src/games/wordle.ts。物理キーボードと画面キーボードの両対応。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   WD_DIFFICULTIES, WD_MAX_GUESSES, evaluateGuess, isValidGuess,
   pickAnswer, mergeKeyState, isWin,
@@ -122,7 +123,7 @@ export default function Wordle() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

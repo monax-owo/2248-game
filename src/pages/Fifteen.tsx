@@ -1,6 +1,7 @@
 // 15パズル ゲーム画面（ルート: /fifteen）
 // ロジックは src/games/fifteen.ts。
 import { createSignal, createEffect, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   FIFTEEN_DIFFICULTIES, generate, moveTile, isSolved,
 } from "../games/fifteen.js";
@@ -68,7 +69,7 @@ export default function Fifteen() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

@@ -2,6 +2,7 @@
 // カードをタップして束を選択し、置き先の列をタップする2段階操作。
 // 同スートの降順列だけ束で動かせる。ロジックは src/games/spider.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   SP_DIFFICULTIES, SP_SUITS, SP_RANK_LABELS, spIsRed, spCardLabel,
   spDeal, spTop, canTakeFrom, moveRun, dealRow, isWon, isStuck,
@@ -115,7 +116,7 @@ export default function Spider() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">
