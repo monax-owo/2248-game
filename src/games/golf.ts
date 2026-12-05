@@ -29,9 +29,9 @@ export interface GfDifficulty {
 }
 
 export const GF_DIFFICULTIES: GfDifficulty[] = [
-  { id: "easy", label: "かんたん（ラップあり・山札17）", wrap: true, stockCount: 17 },
-  { id: "normal", label: "ふつう（ラップなし・山札17）", wrap: false, stockCount: 17 },
-  { id: "hard", label: "むずかしい（ラップなし・山札13）", wrap: false, stockCount: 13 },
+  { id: "easy", label: "かんたん", wrap: true, stockCount: 17 },
+  { id: "normal", label: "ふつう", wrap: false, stockCount: 17 },
+  { id: "hard", label: "むずかしい", wrap: false, stockCount: 13 },
 ];
 
 export const GF_COLS = 7;

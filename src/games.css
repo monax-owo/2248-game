@@ -380,16 +380,27 @@
 /* ==========================================================
    ノノグラム
    ========================================================== */
+/* 盤面とヒントを一体でスクロールさせるラッパー（枠からはみ出させない） */
+.nonogram-scroll {
+  overflow: auto;
+  max-height: 75vh;
+  -webkit-overflow-scrolling: touch;
+}
 .nonogram-grid {
   --ng-hint-w: 24px;
+  --ng-cell: 30px;
   display: grid;
   gap: 0;
-  width: 100%;
-  max-width: 560px;
-  margin: 0 auto;
+  /* セルは固定 px（--ng-cell、ズームで変更）。1fr にすると aspect-ratio の
+     最小サイズ伝播で列が縮まらず、盤面が枠をはみ出すため使わない。
+     収まらない場合はラッパー側でスクロールさせる。 */
+  width: max-content;
+  max-width: none;
+  margin-inline: auto;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: none;
+  /* タッチ操作ではスクロールを優先（タップ塗り・マウスのドラッグ塗りは従来どおり） */
+  touch-action: pan-x pan-y;
   font-family: var(--font-num);
 }
 .ng-corner { background: transparent; }
@@ -408,6 +419,10 @@
 .ng-colhint .hint-done, .ng-rowhint .hint-done { color: var(--ink-soft); opacity: 0.55; }
 .ng-cell {
   aspect-ratio: 1 / 1;
+  /* styles.css の [role="button"] { min-height: var(--touch-min) } (36px) が
+    効くと、aspect-ratio 経由でセルが列幅より広がり盤面が崩れる／はみ出す。
+     セルサイズは --ng-cell（ズーム）で管理するので、ここで打ち消す。 */
+  min-height: 0;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
