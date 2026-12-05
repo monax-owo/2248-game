@@ -177,7 +177,7 @@ export default function Golf() {
             </Show>
           </div>
           <span class="gf-note">
-            {diff().wrap ? "K と A はつながります" : "K と A はつながりません"}
+            {diff().wrap ? "K と A はつながります" : "K と A はつながりません"}（山札 {diff().stockCount} 枚）
           </span>
         </div>
 

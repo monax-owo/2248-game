@@ -9,6 +9,12 @@ import { loadRecord, saveRecord } from "../games/records.js";
 
 type Mode = "fill" | "cross";
 
+/* ズーム（1マスの px サイズ）。難易度ごとの初期値と変更範囲 */
+const NG_CELL_DEFAULTS = [44, 28, 24];
+const NG_CELL_MIN = 16;
+const NG_CELL_MAX = 60;
+const NG_CELL_STEP = 4;
+
 export default function Nonogram() {
   const [diffIdx, setDiffIdx] = createSignal(1); // ふつう 10×10
   const diff = () => NG_DIFFICULTIES[diffIdx()];
@@ -17,6 +23,7 @@ export default function Nonogram() {
   const [filled, setFilled] = createSignal<boolean[]>([]);
   const [crossed, setCrossed] = createSignal<boolean[]>([]);
   const [mode, setMode] = createSignal<Mode>("fill");
+  const [cellPx, setCellPx] = createSignal(NG_CELL_DEFAULTS[1]);
   const [seconds, setSeconds] = createSignal(0);
   const [done, setDone] = createSignal(false);
   const [bests, setBests] = createSignal<Record<string, number>>(
@@ -32,6 +39,7 @@ export default function Nonogram() {
 
   function newGame(idx: number): void {
     setDiffIdx(idx);
+    setCellPx(NG_CELL_DEFAULTS[idx]);
     const d = NG_DIFFICULTIES[idx];
     const n = d.size * d.size;
     setPattern(generatePattern(d.size));
@@ -99,7 +107,11 @@ export default function Nonogram() {
   }
   function endPaint(): void { painting = null; }
   window.addEventListener("pointerup", endPaint);
-  onCleanup(() => window.removeEventListener("pointerup", endPaint));
+  window.addEventListener("pointercancel", endPaint);
+  onCleanup(() => {
+    window.removeEventListener("pointerup", endPaint);
+    window.removeEventListener("pointercancel", endPaint);
+  });
 
   const mmss = (s: number) =>
     Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -201,6 +213,24 @@ export default function Nonogram() {
         >
           × バツ
         </button>
+        <button
+          class="btn"
+          type="button"
+          aria-label="盤面を縮小"
+          disabled={cellPx() <= NG_CELL_MIN}
+          onClick={() => setCellPx((v) => Math.max(NG_CELL_MIN, v - NG_CELL_STEP))}
+        >
+          － 縮小
+        </button>
+        <button
+          class="btn"
+          type="button"
+          aria-label="盤面を拡大"
+          disabled={cellPx() >= NG_CELL_MAX}
+          onClick={() => setCellPx((v) => Math.min(NG_CELL_MAX, v + NG_CELL_STEP))}
+        >
+          ＋ 拡大
+        </button>
       </div>
 
       <Show when={done()}>
@@ -217,11 +247,13 @@ export default function Nonogram() {
       </Show>
 
       <div class="board-frame">
+        <div class="nonogram-scroll">
         <div
           class="nonogram-grid"
           style={{
+            "--ng-cell": cellPx() + "px",
             "grid-template-columns":
-              "repeat(" + maxRowHints() + ", var(--ng-hint-w)) repeat(" + size() + ", 1fr)",
+              "repeat(" + maxRowHints() + ", var(--ng-hint-w)) repeat(" + size() + ", var(--ng-cell))",
           }}
         >
           <For each={gridCells()}>
@@ -253,6 +285,7 @@ export default function Nonogram() {
               );
             }}
           </For>
+        </div>
         </div>
       </div>
 
