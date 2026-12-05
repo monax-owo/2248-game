@@ -75,6 +75,12 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* ラップモードの盤面: 縁が繋がることを破線の輪郭で示す */
+.circuit-board--wrap {
+  outline: 2px dashed var(--accent);
+  outline-offset: 5px;
+  border-radius: var(--radius);
+}
 .circuit-tile {
   position: relative;
   aspect-ratio: 1 / 1;

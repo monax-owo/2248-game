@@ -3,7 +3,8 @@
 import { describe, it, expect } from "vitest";
 import {
   generateNetwork, createPuzzle, evaluate, rotMask, popcount, opp, DIRS,
-  CIRCUIT_DIFFICULTIES,
+  CIRCUIT_DIFFICULTIES, CIRCUIT_MODES, circuitStatsKey, neighborCoord,
+  tapRotationKeyframes,
 } from "../src/games/circuit.js";
 
 function mulberry32(seed: number): () => number {
@@ -109,5 +110,151 @@ describe("難易度", () => {
   it("プリセットは3段階で盤面サイズが異なる", () => {
     expect(CIRCUIT_DIFFICULTIES.length).toBe(3);
     expect(CIRCUIT_DIFFICULTIES.map((d) => d.size)).toEqual([5, 7, 9]);
+  });
+});
+
+describe("tapRotationKeyframes（回転アニメーションは表示側で前方向のみ）", () => {
+  it("どの回転からでも +90° のキーフレームになり、終端は正規化値と一致する", () => {
+    for (let rot = 0; rot < 4; rot++) {
+      const { fromDeg, toDeg } = tapRotationKeyframes(rot);
+      expect(fromDeg).toBe(rot * 90);
+      expect(fromDeg).toBeGreaterThanOrEqual(0);
+      expect(fromDeg).toBeLessThanOrEqual(270); // 保持値は正規化範囲に収まる
+      expect(toDeg - fromDeg).toBe(90); // 常に前方向へ90°
+      expect(((toDeg % 360) + 360) % 360).toBe(((rot + 1) % 4) * 90);
+    }
+  });
+  it("境目 (270→0) でも 270→360 と前方向に回る", () => {
+    const { fromDeg, toDeg } = tapRotationKeyframes(3);
+    expect(fromDeg).toBe(270);
+    expect(toDeg).toBe(360);
+  });
+  it("範囲外の入力も正規化される", () => {
+    expect(tapRotationKeyframes(4)).toEqual({ fromDeg: 0, toDeg: 90 });
+    expect(tapRotationKeyframes(-1)).toEqual({ fromDeg: 270, toDeg: 360 });
+  });
+});
+
+describe("neighborCoord", () => {
+  it("通常モードでは盤外は null、ラップでは剰余で反対側に繋がる", () => {
+    expect(neighborCoord(5, 0, 0, 0, false)).toBeNull(); // 北の盤外
+    expect(neighborCoord(5, 0, 0, 0, true)).toEqual({ nx: 0, ny: 4 });
+    expect(neighborCoord(5, 4, 2, 1, true)).toEqual({ nx: 0, ny: 2 }); // 東端→左端
+    expect(neighborCoord(5, 0, 2, 3, true)).toEqual({ nx: 4, ny: 2 }); // 西端→右端
+    expect(neighborCoord(5, 2, 4, 2, true)).toEqual({ nx: 2, ny: 0 }); // 南端→上端
+    expect(neighborCoord(5, 2, 2, 1, false)).toEqual({ nx: 3, ny: 2 });
+  });
+});
+
+describe("ラップモード: generateNetwork", () => {
+  it("トーラス上の全域木: 辺の数 = セル数-1、剰余隣接で対称（各サイズ100試行）", () => {
+    for (const size of [5, 7, 9]) {
+      const rng = mulberry32(size * 31337);
+      for (let trial = 0; trial < 100; trial++) {
+        const mask = generateNetwork(size, rng, true);
+        const total = size * size;
+        let bitSum = 0;
+        for (let i = 0; i < total; i++) {
+          expect(popcount(mask[i])).toBeGreaterThanOrEqual(1);
+          bitSum += popcount(mask[i]);
+          const x = i % size, y = Math.floor(i / size);
+          for (let d = 0; d < 4; d++) {
+            const nb = neighborCoord(size, x, y, d, true)!;
+            const ni = nb.ny * size + nb.nx;
+            const has = (mask[i] & DIRS[d].bit) !== 0;
+            expect((mask[ni] & DIRS[opp(d)].bit) !== 0).toBe(has);
+          }
+        }
+        expect(bitSum / 2).toBe(total - 1);
+      }
+    }
+  });
+  it("縁をまたぐ辺が実際に生成される（複数シードで少なくとも1回）", () => {
+    let seamEdges = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const size = 5;
+      const mask = generateNetwork(size, mulberry32(seed), true);
+      for (let y = 0; y < size; y++) {
+        if (mask[y * size + (size - 1)] & DIRS[1].bit) seamEdges++; // 右端の東端子=継ぎ目
+        if (mask[y * size] & DIRS[3].bit) seamEdges++;
+      }
+    }
+    expect(seamEdges).toBeGreaterThan(0);
+  });
+});
+
+describe("ラップモード: createPuzzle / evaluate", () => {
+  it("解が存在し（全回転0でクリア）、初期状態はクリアでない（各サイズ100試行）", () => {
+    for (const size of [5, 7, 9]) {
+      const rng = mulberry32(size * 555 + 1);
+      for (let trial = 0; trial < 100; trial++) {
+        const p = createPuzzle(size, rng, true);
+        expect(popcount(p.base[p.source])).toBe(1);
+        expect(evaluate(size, p, true).solved).toBe(false);
+        const solved = evaluate(size, { base: p.base, rot: p.rot.map(() => 0), source: p.source }, true);
+        expect(solved.solved).toBe(true);
+        expect(solved.poweredCount).toBe(size * size);
+      }
+    }
+  });
+  it("通常モードの判定は変わらない: ラップ解を通常モードで評価するとクリアにならない盤面がある", () => {
+    // 継ぎ目を使う盤面は通常モードでは余り端子になる
+    const rng = mulberry32(42);
+    let found = 0;
+    for (let trial = 0; trial < 100; trial++) {
+      const p = createPuzzle(5, rng, true);
+      const solvedState = { base: p.base, rot: p.rot.map(() => 0), source: p.source };
+      if (!evaluate(5, solvedState, false).solved) found++;
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+});
+
+describe("ラップモード: 継ぎ目の接続（手組み盤面）", () => {
+  // 3×3: 継ぎ目 (idx2 の東 ⇔ idx0 の西) を含む全接続ネットワーク
+  const seamBase = [14, 14, 10, 5, 3, 12, 1, 2, 9];
+  it("継ぎ目をまたいで全通電しクリアになる。通常モードではクリアにならない", () => {
+    const p = { base: seamBase, rot: seamBase.map(() => 0), source: 6 };
+    const evWrap = evaluate(3, p, true);
+    expect(evWrap.poweredCount).toBe(9);
+    expect(evWrap.solved).toBe(true);
+    const evNormal = evaluate(3, p, false);
+    expect(evNormal.solved).toBe(false); // 両端の端子が盤外への余りになる
+  });
+  it("継ぎ目の先に受け端子が無いと、通電していても余りとしてクリアにならない", () => {
+    const base = seamBase.slice();
+    base[0] = 6; // idx0 から西端子を外す → idx2 の東端子（継ぎ目）が余る
+    const p = { base, rot: base.map(() => 0), source: 6 };
+    const ev = evaluate(3, p, true);
+    expect(ev.poweredCount).toBe(9);
+    expect(ev.solved).toBe(false);
+  });
+  it("右端→左端へ通電する（通常モードでは通電しない）", () => {
+    const base = [10, 10, 2, 0, 0, 0, 0, 0, 0]; // idx2=東のみ, idx0/idx1=西東
+    const p = { base, rot: base.map(() => 0), source: 2 };
+    const evWrap = evaluate(3, p, true);
+    expect(evWrap.powered[0]).toBe(true);
+    expect(evWrap.powered[1]).toBe(true);
+    expect(evWrap.poweredCount).toBe(3);
+    const evNormal = evaluate(3, p, false);
+    expect(evNormal.powered[0]).toBe(false);
+    expect(evNormal.poweredCount).toBe(1);
+  });
+  it("下端→上端へ通電する（通常モードでは通電しない）", () => {
+    const base = [0, 5, 0, 0, 0, 0, 0, 4, 0]; // idx7=南のみ, idx1=南北
+    const p = { base, rot: base.map(() => 0), source: 7 };
+    expect(evaluate(3, p, true).powered[1]).toBe(true);
+    expect(evaluate(3, p, false).powered[1]).toBe(false);
+  });
+});
+
+describe("モードと記録キー", () => {
+  it("モードは通常とラップの2つ", () => {
+    expect(CIRCUIT_MODES.map((m) => m.wrap)).toEqual([false, true]);
+  });
+  it("記録キーはモード別に分かれる", () => {
+    expect(circuitStatsKey(7, false)).toBe("7");
+    expect(circuitStatsKey(7, true)).toBe("7w");
+    expect(circuitStatsKey(5, true)).not.toBe(circuitStatsKey(5, false));
   });
 });
