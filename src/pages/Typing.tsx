@@ -1,6 +1,7 @@
 // ローマ字タイピング ゲーム画面（ルート: /typing）
 // ロジック（単語・スコア計算）は src/games/typing.ts。時間管理と入力はここ。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   TP_DIFFICULTIES, wordsFor, pickWord, calcWpm, calcAccuracy,
 } from "../games/typing.js";
@@ -123,7 +124,7 @@ export default function Typing() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

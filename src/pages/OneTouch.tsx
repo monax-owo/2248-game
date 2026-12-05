@@ -1,6 +1,7 @@
 // 一筆書き ゲーム画面（ルート: /onetouch）
 // すべての辺を一度ずつ辿る。ロジックは src/games/onetouch.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   OT_DIFFICULTIES, generateGraph, canTraverse, isStuck, edgeKeyOf,
 } from "../games/onetouch.js";
@@ -82,7 +83,7 @@ export default function OneTouch() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

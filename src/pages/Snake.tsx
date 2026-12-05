@@ -1,6 +1,7 @@
 // スネーク ゲーム画面（ルート: /snake）
 // ロジックは src/games/snake.ts。操作: キーボード / スワイプ / 方向ボタン。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   SN_COLS, SN_ROWS, SN_DIFFICULTIES, createGame, stepGame,
 } from "../games/snake.js";
@@ -100,7 +101,7 @@ export default function Snake() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

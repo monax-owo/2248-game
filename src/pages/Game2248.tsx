@@ -2,6 +2,7 @@
 // マークアップとクラス名は旧 index.html の静的構造と同一。
 // 盤面・スコア等の動的部分は ui.tsx の signal を購読して描く。
 import { onSettled, For } from "solid-js";
+import { url } from "../link.js";
 import { bindDom, settings } from "../state.js";
 import { BoardTiles, frame, statsView, overlayView, previewView, mountGame, hideOverlay } from "../ui.js";
 import { newGame, undo, valueOf } from "../engine.js";
@@ -34,8 +35,8 @@ export default function Game2248() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
-        <a class="btn btn--ghost" href="/2248/settings">設定</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
+        <a class="btn btn--ghost" href={url("/2248/settings")}>設定</a>
       </nav>
 
       {/* COMPONENT: Stats */}

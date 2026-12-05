@@ -1,6 +1,7 @@
 // 四目並べ ゲーム画面（ルート: /connect4）
 // プレイヤーが先手、CPU が後手。ロジックは src/games/connect4.ts。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   C4_EMPTY, C4_PLAYER, C4_CPU, C4_COLS, C4_DIFFICULTIES, emptyBoard,
   dropPiece, findWinner, isFull, chooseCpuColumn,
@@ -84,7 +85,7 @@ export default function Connect4() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

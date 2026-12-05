@@ -2,6 +2,7 @@
 // タイルをタップで90°回転させ、電源から全タイルに通電し、
 // 余った端子が無ければクリア。ロジックは src/games/circuit.ts。
 import { createSignal, createMemo, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   CIRCUIT_DIFFICULTIES, createPuzzle, evaluate, emptySizeStats,
 } from "../games/circuit.js";
@@ -100,7 +101,7 @@ export default function Circuit() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <p class="settings-note">

@@ -2,6 +2,7 @@
 // 列の一番上をタップすると、捨て札の ±1 なら重ねられる。
 // ロジックは src/games/golf.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   GF_DIFFICULTIES, GF_SUITS, GF_RANK_LABELS, GF_TABLEAU_TOTAL,
   gfIsRed, gfCardLabel, gfDeal, topOf, wasteTop, canPlayOn,
@@ -95,7 +96,7 @@ export default function Golf() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

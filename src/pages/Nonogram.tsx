@@ -1,6 +1,7 @@
 // ノノグラム ゲーム画面（ルート: /nonogram）
 // ロジックは src/games/nonogram.ts。
 import { createSignal, createMemo, createEffect, onCleanup, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   NG_DIFFICULTIES, generatePattern, computeHints, checkWin,
 } from "../games/nonogram.js";
@@ -154,7 +155,7 @@ export default function Nonogram() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

@@ -2,6 +2,7 @@
 // 露出しているカードをタップで選び、合計13になる相手をタップして取り除く。
 // K は選んでもう一度タップすると単独で取り除ける。ロジックは src/games/pyramid.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   PY_DIFFICULTIES, PY_SUITS, PY_RANK_LABELS, PY_ROWS,
   pyIsRed, pyCardLabel, pyDeal, pyIndex, isExposed, wasteTop,
@@ -129,7 +130,7 @@ export default function Pyramid() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

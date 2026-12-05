@@ -2,6 +2,7 @@
 // カードをタップして選択し、置き先をタップする2段階操作。
 // ダブルタップでホームセルへ自動移動。ロジックは src/games/freecell.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   FC_DIFFICULTIES, FC_SUITS, FC_RANK_LABELS, fcIsRed, fcCardLabel,
   fcDeal, fcTop, maxMoveCount, moveTableauToFreecell, moveFreecellToTableau,
@@ -167,7 +168,7 @@ export default function FreeCell() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

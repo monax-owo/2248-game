@@ -3,6 +3,7 @@
 // 解の近くで離すと吸着する。平行四辺形だけ反転ボタンがある。
 // ロジックは src/games/tangram.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   TG_PIECES, TG_DIFFICULTIES, TG_TRAY, TG_VIEW, pieceById, transformVerts,
   findSnap, isSnapped,
@@ -167,7 +168,7 @@ export default function Tangram() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

@@ -2,6 +2,7 @@
 // 棒をタップして円盤を持ち上げ、置きたい棒をタップする2段階操作。
 // ロジックは src/games/hanoi.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   HN_DIFFICULTIES, createGame, canMove, move, minMoves, isSolved, topDisk,
 } from "../games/hanoi.js";
@@ -71,7 +72,7 @@ export default function Hanoi() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

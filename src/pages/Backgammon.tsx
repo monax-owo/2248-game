@@ -2,6 +2,7 @@
 // 駒をタップで選び、移動先をタップする2段階操作。CPU対戦。
 // ロジックは src/games/backgammon.ts。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   BG_DIFFICULTIES, bgInitial, rollDice, legalSequences, applyMove,
   chooseCpuSequence, isWon, pipCount,
@@ -261,7 +262,7 @@ export default function Backgammon() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

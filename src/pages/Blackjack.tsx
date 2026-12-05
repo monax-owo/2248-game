@@ -2,6 +2,7 @@
 // ベット→ヒット/スタンド/ダブルダウンでディーラーと対戦する。
 // ロジックは src/games/blackjack.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   BJ_DIFFICULTIES, BJ_SUITS, BJ_RANK_LABELS, BJ_OUTCOME_TEXT,
   bjIsRed, bjInitial, handValue, startRound, hit, stand,
@@ -83,7 +84,7 @@ export default function Blackjack() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

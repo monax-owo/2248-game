@@ -1,6 +1,7 @@
 // 氷のスライドパズル ゲーム画面（ルート: /iceslide）
 // ロジックは src/games/iceslide.ts。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   IS_DIFFICULTIES, slideStop, generate,
 } from "../games/iceslide.js";
@@ -82,7 +83,7 @@ export default function IceSlide() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

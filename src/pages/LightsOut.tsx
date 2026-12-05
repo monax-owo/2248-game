@@ -1,6 +1,7 @@
 // ライツアウト ゲーム画面（ルート: /lightsout）
 // ロジックは src/games/lightsout.ts。
 import { createSignal, For, Show } from "solid-js";
+import { url } from "../link.js";
 import { LO_DIFFICULTIES, generate, toggleCell, isSolved, litCount } from "../games/lightsout.js";
 import { loadRecord, saveRecord } from "../games/records.js";
 
@@ -48,7 +49,7 @@ export default function LightsOut() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

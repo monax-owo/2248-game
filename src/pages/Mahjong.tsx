@@ -1,6 +1,7 @@
 // 麻雀ソリティア ゲーム画面（ルート: /mahjong）
 // ロジックは src/games/mahjong.ts。フリーな同種ペアをクリックで消す。
 import { createSignal, For, Show, createMemo } from "solid-js";
+import { url } from "../link.js";
 import {
   MJ_DIFFICULTIES, MJ_KIND_LABELS, generateGameRetry,
   freeTileIds, availablePairs, findHint, isStuck,
@@ -95,7 +96,7 @@ export default function Mahjong() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

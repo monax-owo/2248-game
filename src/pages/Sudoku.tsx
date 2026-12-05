@@ -1,6 +1,7 @@
 // 数独 ゲーム画面（ルート: /sudoku）
 // ロジックは src/games/sudoku.ts（生成は一意解保証）。
 import { createSignal, createMemo, createEffect, onCleanup, For, Show } from "solid-js";
+import { url } from "../link.js";
 import {
   SUDOKU_DIFFICULTIES, generatePuzzle, findConflicts, isComplete,
 } from "../games/sudoku.js";
@@ -131,7 +132,7 @@ export default function Sudoku() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

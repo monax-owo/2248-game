@@ -1,6 +1,7 @@
 // ドットイート ゲーム画面（ルート: /dotmaze）
 // ロジックは src/games/dotmaze.ts。操作: キーボード / スワイプ / 方向ボタン。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   DM_DIFFICULTIES, parseMaze, createGame, stepPlayer, stepGhost,
   applyCatch, dmKey,
@@ -126,7 +127,7 @@ export default function DotMaze() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">

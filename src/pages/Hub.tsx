@@ -2,6 +2,7 @@
 // ゲームの一覧カードをレジストリ（games.ts）から描く。
 // ゲームを増やすときはレジストリに1件追加するだけ（ルートは自動生成）。
 import { For, Show } from "solid-js";
+import { url } from "../link.js";
 import { GAMES } from "../games.js";
 
 export default function Hub() {
@@ -20,10 +21,10 @@ export default function Hub() {
                 <p><strong>{g.title}</strong></p>
                 <p>{g.description}</p>
                 <div class="toolbar">
-                  <a class="btn btn--primary" href={g.path}>あそぶ</a>
+                  <a class="btn btn--primary" href={url(g.path)}>あそぶ</a>
                   <Show when={g.settingsPath}>
                     {function (sp) {
-                      return <a class="btn" href={sp()}>設定</a>;
+                      return <a class="btn" href={url(sp())}>設定</a>;
                     }}
                   </Show>
                 </div>

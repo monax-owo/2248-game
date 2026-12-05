@@ -1,6 +1,7 @@
 // ポン ゲーム画面（ルート: /pong）
 // ロジックは src/games/pong.ts。Canvas 描画、操作はマウス/タッチ/キー。
 import { createSignal, For, Show, onCleanup } from "solid-js";
+import { url } from "../link.js";
 import {
   PG_W, PG_H, PG_PADDLE_W, PG_PADDLE_X, PG_WIN_SCORE, PG_DIFFICULTIES,
   createGame, stepGame,
@@ -168,7 +169,7 @@ export default function Pong() {
       </header>
 
       <nav class="toolbar" aria-label="画面移動">
-        <a class="btn btn--ghost" href="/">← ハブ</a>
+        <a class="btn btn--ghost" href={url("/")}>← ハブ</a>
       </nav>
 
       <div class="toolbar">
