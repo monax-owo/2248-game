@@ -4,7 +4,8 @@
 import { createSignal, createMemo, For, Show } from "solid-js";
 import { url } from "../link.js";
 import {
-  CIRCUIT_DIFFICULTIES, createPuzzle, evaluate, emptySizeStats,
+  CIRCUIT_DIFFICULTIES, CIRCUIT_MODES, circuitStatsKey, createPuzzle, evaluate,
+  emptySizeStats, tapRotationKeyframes,
 } from "../games/circuit.js";
 import type { CircuitPuzzle, CircuitStats } from "../games/circuit.js";
 import { loadRecord, saveRecord } from "../games/records.js";
@@ -45,49 +46,84 @@ function tileSvgString(mask: number, isSource: boolean): string {
   return '<svg viewBox="0 0 100 100" aria-hidden="true">' + paths + "</svg>";
 }
 
+/* 回転アニメーション（表示側のみ）。
+   状態の回転は 0〜3 に正規化したまま、タップごとに Web Animations API で
+   「現在角度 → +90°」を再生する。270°→0° の境目でも 270→360 と前方向に
+   回るため逆回転に見えず、保持する transform は正規化値のまま。
+   アニメーション中は CSS transition を切る（素の transform 変更が
+   逆方向に遷移して下で見えるのを防ぐ）。 */
+const ROTATE_DUR_MS = 160; // CSS の --dur と合わせる
+function animateRotation(inner: HTMLElement, fromRot: number): void {
+  if (typeof inner.animate !== "function") return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const { fromDeg, toDeg } = tapRotationKeyframes(fromRot);
+  inner.style.transition = "none";
+  const anim = inner.animate(
+    [{ transform: "rotate(" + fromDeg + "deg)" }, { transform: "rotate(" + toDeg + "deg)" }],
+    { duration: ROTATE_DUR_MS, easing: "ease" }
+  );
+  const restore = () => { inner.style.transition = ""; };
+  anim.finished.then(restore, restore);
+}
+
 export default function Circuit() {
   const [diffIdx, setDiffIdx] = createSignal(1); // ふつう 7×7
+  const [modeIdx, setModeIdx] = createSignal(0); // 通常
   const size = () => CIRCUIT_DIFFICULTIES[diffIdx()].size;
+  const wrap = () => CIRCUIT_MODES[modeIdx()].wrap;
   const [puzzle, setPuzzle] = createSignal<CircuitPuzzle>(createPuzzle(size()));
   const [moves, setMoves] = createSignal(0);
   const [stats, setStats] = createSignal<CircuitStats>(
     loadRecord<CircuitStats>("circuit", "stats", {})
   );
-  const ev = createMemo(() => evaluate(size(), puzzle()));
-  const sizeStats = () => stats()[String(size())] ?? emptySizeStats();
+  const ev = createMemo(() => evaluate(size(), puzzle(), wrap()));
+  const sizeStats = () => stats()[circuitStatsKey(size(), wrap())] ?? emptySizeStats();
 
-  function recordPlayFor(sz: number): void {
+  function recordPlayFor(sz: number, w: boolean): void {
+    const key = circuitStatsKey(sz, w);
     const all = { ...stats() };
-    const s = { ...(all[String(sz)] ?? emptySizeStats()) };
+    const s = { ...(all[key] ?? emptySizeStats()) };
     s.plays += 1;
-    all[String(sz)] = s;
+    all[key] = s;
     setStats(all);
     saveRecord("circuit", "stats", all);
   }
-  recordPlayFor(size()); // 初回パズル分
+  recordPlayFor(size(), wrap()); // 初回パズル分
+
+  function regenerate(): void {
+    setPuzzle(createPuzzle(size(), Math.random, wrap()));
+    setMoves(0);
+    recordPlayFor(size(), wrap());
+  }
 
   function newPuzzle(idx: number): void {
     setDiffIdx(idx);
-    setPuzzle(createPuzzle(CIRCUIT_DIFFICULTIES[idx].size));
-    setMoves(0);
-    recordPlayFor(CIRCUIT_DIFFICULTIES[idx].size);
+    regenerate();
   }
 
-  function rotateTile(i: number): void {
+  function changeMode(idx: number): void {
+    setModeIdx(idx);
+    regenerate();
+  }
+
+  function rotateTile(i: number, e: MouseEvent): void {
     if (ev().solved) return;
     const p = puzzle();
+    const inner = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(".circuit-tile-inner");
+    if (inner) animateRotation(inner, p.rot[i]);
     const rot = p.rot.slice();
     rot[i] = (rot[i] + 1) % 4;
     const next: CircuitPuzzle = { base: p.base, rot, source: p.source };
     setPuzzle(next);
     const m = moves() + 1;
     setMoves(m);
-    if (evaluate(size(), next).solved) {
+    if (evaluate(size(), next, wrap()).solved) {
+      const key = circuitStatsKey(size(), wrap());
       const all = { ...stats() };
-      const s = { ...(all[String(size())] ?? emptySizeStats()) };
+      const s = { ...(all[key] ?? emptySizeStats()) };
       s.clears += 1;
       if (s.best == null || m < s.best) s.best = m;
-      all[String(size())] = s;
+      all[key] = s;
       setStats(all);
       saveRecord("circuit", "stats", all);
     }
@@ -123,10 +159,30 @@ export default function Circuit() {
             )}
           </For>
         </div>
+        <div class="seg" role="group" aria-label="モード">
+          <For each={CIRCUIT_MODES}>
+            {(m, i) => (
+              <button
+                type="button"
+                data-mode={m.id}
+                aria-pressed={modeIdx() === i() ? "true" : "false"}
+                onClick={() => { if (modeIdx() !== i()) changeMode(i()); }}
+              >
+                {m.label}
+              </button>
+            )}
+          </For>
+        </div>
         <button class="btn btn--primary" type="button" onClick={() => newPuzzle(diffIdx())}>
           新しいパズル
         </button>
       </div>
+
+      <Show when={wrap()}>
+        <p class="settings-note">
+          ラップモード: 盤面の上下左右の縁が繋がっています。右端の端子は左端のタイルと、上の端子は下のタイルと接続します。
+        </p>
+      </Show>
 
       <section class="stats cols-4" aria-label="記録">
         <div class="stat"><div class="label">手数</div><div class="value">{moves()}</div></div>
@@ -137,7 +193,7 @@ export default function Circuit() {
 
       <div class="board-frame">
         <div
-          class="circuit-board"
+          class={["circuit-board", { "circuit-board--wrap": wrap() }]}
           style={{ "grid-template-columns": "repeat(" + size() + ", 1fr)" }}
         >
           <For each={Array.from({ length: size() * size() }, (_, i) => i)}>
@@ -146,7 +202,7 @@ export default function Circuit() {
                 type="button"
                 class={["circuit-tile", { on: ev().powered[i] }]}
                 aria-label={"タイル " + (i + 1)}
-                onClick={() => rotateTile(i)}
+                onClick={(e) => rotateTile(i, e)}
               >
                 <span
                   class="circuit-tile-inner"
@@ -179,6 +235,7 @@ export default function Circuit() {
           <p>配線同士が正しく向き合うと電気が流れ、タイルが灯ります。</p>
           <p>全タイルが灯り、どこにも余った端子が無ければクリアです。</p>
           <p>パズルは必ず解ける形で生成されます。</p>
+          <p>ラップモードでは盤面の上下左右の縁が繋がり、端の端子は反対側のタイルと接続します。記録はモードごとに別々に残ります。</p>
         </div>
       </details>
     </main>

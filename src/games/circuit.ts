@@ -3,6 +3,8 @@
 // 余った端子が無ければクリア。
 // 生成: 盤面に全域木（ネットワーク）を引いてピース形を決め、各タイルを
 // ランダム回転させるので、必ず解が存在する（全タイル回転0が解）。
+// モード: 通常（盤面の縁で止まる）とラップ（上下左右がトーラス状に
+// 繋がる。生成・判定とも隣接を剰余で扱う）がある。
 
 /* 方向: 0=北 1=東 2=南 3=西。接続は4bitマスクで表す。 */
 export const DIRS = [
@@ -13,6 +15,15 @@ export const DIRS = [
 ] as const;
 
 export function opp(dir: number): number { return (dir + 2) % 4; }
+
+/* タイル回転の表示用キーフレーム（Web Animations API 用）。
+   回転状態そのものは 0〜3 に正規化して保持し、表示アニメーションだけを
+   「現在角度 → +90°」で毎回前方向に回す。270°→0° の境目でも
+   270→360 とアニメーションするので逆回転に見えない（360°≡0°）。 */
+export function tapRotationKeyframes(rot: number): { fromDeg: number; toDeg: number } {
+  const fromDeg = (((rot % 4) + 4) % 4) * 90;
+  return { fromDeg, toDeg: fromDeg + 90 };
+}
 
 export function rotMask(mask: number, r: number): number {
   r = ((r % 4) + 4) % 4;
@@ -28,8 +39,21 @@ export function popcount(n: number): number {
 
 export type Rng = () => number;
 
-/* 全域木をランダム生成し、各セルの「正解の接続マスク」を返す */
-export function generateNetwork(size: number, rng: Rng = Math.random): number[] {
+/* 隣接セルの座標。wrap のときは盤面サイズで剰余を取りトーラス状に繋ぐ */
+export function neighborCoord(size: number, x: number, y: number, dir: number, wrap: boolean): { nx: number; ny: number } | null {
+  let nx = x + DIRS[dir].dx, ny = y + DIRS[dir].dy;
+  if (wrap) {
+    nx = ((nx % size) + size) % size;
+    ny = ((ny % size) + size) % size;
+  } else if (nx < 0 || ny < 0 || nx >= size || ny >= size) {
+    return null;
+  }
+  return { nx, ny };
+}
+
+/* 全域木をランダム生成し、各セルの「正解の接続マスク」を返す。
+   wrap のときはトーラス上の全域木（辺が縁をまたいでよい）になる */
+export function generateNetwork(size: number, rng: Rng = Math.random, wrap = false): number[] {
   const total = size * size;
   const mask = new Array<number>(total).fill(0);
   const visited = new Array<boolean>(total).fill(false);
@@ -40,9 +64,9 @@ export function generateNetwork(size: number, rng: Rng = Math.random): number[] 
     const cx = cur % size, cy = Math.floor(cur / size);
     const options: { dir: number; idx: number }[] = [];
     for (let d = 0; d < 4; d++) {
-      const nx = cx + DIRS[d].dx, ny = cy + DIRS[d].dy;
-      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
-      const ni = ny * size + nx;
+      const nb = neighborCoord(size, cx, cy, d, wrap);
+      if (!nb) continue;
+      const ni = nb.ny * size + nb.nx;
       if (!visited[ni]) options.push({ dir: d, idx: ni });
     }
     if (!options.length) { stack.pop(); continue; }
@@ -61,8 +85,8 @@ export interface CircuitPuzzle {
   source: number;   // 電源セルのインデックス
 }
 
-export function createPuzzle(size: number, rng: Rng = Math.random): CircuitPuzzle {
-  const base = generateNetwork(size, rng);
+export function createPuzzle(size: number, rng: Rng = Math.random, wrap = false): CircuitPuzzle {
+  const base = generateNetwork(size, rng, wrap);
   /* 電源は端子（葉）セルのどれか */
   const leaves: number[] = [];
   for (let i = 0; i < base.length; i++) {
@@ -72,7 +96,7 @@ export function createPuzzle(size: number, rng: Rng = Math.random): CircuitPuzzl
   const rot = base.map(() => Math.floor(rng() * 4));
   const puzzle: CircuitPuzzle = { base, rot, source };
   /* 偶然そろってしまったら1つずらす */
-  if (evaluate(size, puzzle).solved) {
+  if (evaluate(size, puzzle, wrap).solved) {
     const j = (source + 1) % rot.length;
     rot[j] = (rot[j] + 1) % 4;
   }
@@ -89,8 +113,10 @@ export interface CircuitEval {
   solved: boolean;
 }
 
-/* 電源から探索して通電セル集合と、余り端子の有無を返す */
-export function evaluate(size: number, p: CircuitPuzzle): CircuitEval {
+/* 電源から探索して通電セル集合と、余り端子の有無を返す。
+   wrap のときは隣接を剰余で取り、縁をまたいだ端子も接続として扱う
+   （盤外への余り端子は wrap では存在しない） */
+export function evaluate(size: number, p: CircuitPuzzle, wrap = false): CircuitEval {
   const total = size * size;
   const powered = new Array<boolean>(total).fill(false);
   const queue = [p.source];
@@ -101,9 +127,9 @@ export function evaluate(size: number, p: CircuitPuzzle): CircuitEval {
     const m = currentMask(p, cur);
     for (let d = 0; d < 4; d++) {
       if (!(m & DIRS[d].bit)) continue;
-      const nx = cx + DIRS[d].dx, ny = cy + DIRS[d].dy;
-      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
-      const ni = ny * size + nx;
+      const nb = neighborCoord(size, cx, cy, d, wrap);
+      if (!nb) continue;
+      const ni = nb.ny * size + nb.nx;
       if (powered[ni]) continue;
       if (currentMask(p, ni) & DIRS[opp(d)].bit) {
         powered[ni] = true;
@@ -117,9 +143,9 @@ export function evaluate(size: number, p: CircuitPuzzle): CircuitEval {
     const mm = currentMask(p, i);
     for (let dd = 0; dd < 4; dd++) {
       if (!(mm & DIRS[dd].bit)) continue;
-      const ax = x + DIRS[dd].dx, ay = y + DIRS[dd].dy;
-      if (ax < 0 || ay < 0 || ax >= size || ay >= size) { dangling = true; break; }
-      const ai = ay * size + ax;
+      const nb = neighborCoord(size, x, y, dd, wrap);
+      if (!nb) { dangling = true; break; }
+      const ai = nb.ny * size + nb.nx;
       if (!(currentMask(p, ai) & DIRS[opp(dd)].bit)) { dangling = true; break; }
     }
   }
@@ -139,6 +165,22 @@ export const CIRCUIT_DIFFICULTIES: CircuitDifficulty[] = [
   { id: "normal", label: "ふつう 7×7", size: 7 },
   { id: "hard", label: "むずかしい 9×9", size: 9 },
 ];
+
+export interface CircuitMode {
+  id: string;
+  label: string;
+  wrap: boolean;
+}
+
+export const CIRCUIT_MODES: CircuitMode[] = [
+  { id: "normal", label: "通常", wrap: false },
+  { id: "wrap", label: "ラップ（縁が繋がる）", wrap: true },
+];
+
+/* 記録のキー。モード別に分けるため、ラップは "7w" のように接尾辞を付ける */
+export function circuitStatsKey(size: number, wrap: boolean): string {
+  return wrap ? String(size) + "w" : String(size);
+}
 
 export interface CircuitSizeStats { plays: number; clears: number; best: number | null; }
 export type CircuitStats = Record<string, CircuitSizeStats>;
