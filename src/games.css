@@ -107,17 +107,22 @@
   .circuit-tile-inner { transition: none; }
 }
 .circuit-tile svg { display: block; width: 100%; height: 100%; }
-/* 点灯は3段階: 末端の丸ライト＝はっきり発光／通電した線＝薄く／未通電＝無発光 */
-.circuit-tile .wire-under {
-  stroke: transparent;
-  fill: none;
-  stroke-linecap: round;
-}
+/* 線の見た目はこの単一ルールに統一する: 形状・状態によらず線は .wire
+   ただ1種類で、太さはここでだけ決まる（SVG 属性での個別指定はしない）。
+   点灯は3段階: 末端の丸ライト＝はっきり発光／通電した線＝薄く／未通電＝無発光 */
 .circuit-tile .wire {
   stroke: var(--ink-soft);
+  stroke-width: 9;
   fill: none;
   stroke-linecap: round;
   opacity: 0.55;
+}
+/* L字・T字ライトの未点灯表示: 太さは変えず、線の色だけを変えてライトで
+   あることを判別できるようにする。通電したら下の .on ルールが優先され
+   （特異度が同点で後勝ち）、他の線と完全に同じ見た目になる */
+.circuit-tile .wire.wire--light {
+  stroke: color-mix(in srgb, var(--accent) 38%, var(--ink-soft));
+  opacity: 0.75;
 }
 /* 通電した線は「薄く」だけ光る: ほんのり色づき＋弱いシャドウに留め、
    はっきり光る丸ライトと同格に見えないようにする */
@@ -139,27 +144,9 @@
   opacity: 1;
   filter: drop-shadow(0 0 4px var(--accent)) drop-shadow(0 0 9px var(--accent));
 }
-/* L字・T字ライト: 導線と同じ形のパスを重ねる。役割は未点灯時の形判別で、
-   未点灯は導線より少し太く薄く重ねて、ライトであることと形が分かるようにする。
-   点灯時の光は下の .lit ルールで .wire 側に一本化する */
-.circuit-tile .light-shape {
-  stroke: var(--ink-soft);
-  fill: none;
-  stroke-linecap: round;
-  opacity: 0.3;
-}
-.circuit-tile.lit .light-shape {
-  /* 点灯時の「薄い光」は導線(.wire)側に一本化する。形状パスを重ねたまま光らせると、
-     太さ(13)・濃さ(opacity 0.9)・シャドウの二重描画で L字/T字/十字だけ光り方が
-     変わってしまうため、点灯した形状パスは透明にし、パラメータ自体も
-     .wire の通電時と完全に揃える（stroke / opacity相当 / filter / stroke-width）。
-     光る線は全形状とも .wire だけになり、光り方が統一される。
-     はっきり光るのは末端の丸ライトだけ、という階層は変わらない */
-  stroke: color-mix(in srgb, var(--accent) 55%, var(--ink-soft));
-  opacity: 0;
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 40%, transparent));
-  stroke-width: 9px;
-}
+/* （旧 .light-shape は廃止: L字・T字ライトの未点灯判別は、太いパスの
+   重ね描きではなく .wire--light の色替えで行う。重ね描きは線を太く
+   見せ、中心では丸状の膨らみになっていた） */
 /* 電源マス: 発光はさせず、電源と分かる静的な見た目だけ。
    丸は使わず、四角い枠（.core-frame）＋四角い地（.core-box）＋稲妻グリフで表す */
 .circuit-tile .core-box { fill: var(--circuit-source); }
