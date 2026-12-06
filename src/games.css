@@ -118,20 +118,27 @@
   opacity: 0.55;
 }
 /* L字・T字ライトの未点灯表示: 太さは変えず、線の色だけを変えてライトで
-   あることを判別できるようにする。通電したら下の .on ルールが優先され
+   あることを判別できるようにする。ただし色は accent 系にしないこと。
+   accent 混色だと未通電でも「光っている」ように見え、通電表示と区別が
+   つかない（実盤面では初期状態で多数の未通電ライト線が光って見えた）。
+   判別は無彩色寄りの濃さ（ink 混色）で行い、「光る」のは通電した線と
+   丸ライトだけに統一する。通電したら下の .on ルールが優先され
    （特異度が同点で後勝ち）、他の線と完全に同じ見た目になる */
 .circuit-tile .wire.wire--light {
-  stroke: color-mix(in srgb, var(--accent) 38%, var(--ink-soft));
-  opacity: 0.75;
+  stroke: color-mix(in srgb, var(--ink) 55%, var(--ink-soft));
+  opacity: 0.8;
 }
-/* 通電した線は「薄く」だけ光る: ほんのり色づき＋弱いシャドウに留め、
-   はっきり光る丸ライトと同格に見えないようにする */
+/* 通電した線は「薄く」だけ光る: 色づきと不透明度だけで表し、フィルタは
+   使わない。drop-shadow は通電タイル全てに一斉適用されるとペイントが
+   重くなる（実測: 9×9 全通電遷移でフィルタ全廃比 +80ms 級）ため、
+   線の発光表現からは外した。はっきり光るのは丸ライトだけにする */
 .circuit-tile.on .wire {
   stroke: color-mix(in srgb, var(--accent) 55%, var(--ink-soft));
   opacity: 0.85;
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 40%, transparent));
 }
-/* ライト（丸マーカー）: 未点灯は輪郭だけ、点灯時は色＋発光 */
+/* ライト（丸マーカー）: 未点灯は輪郭だけ、点灯時は色＋発光。
+   発光の drop-shadow は2重→1重に減らした（フィルタが一斉点灯時の
+   ペイントコストの主因のため。見た目の発光は単層でも維持できる） */
 .circuit-tile .light-dot {
   fill: var(--surface);
   stroke: var(--ink-soft);
@@ -142,7 +149,7 @@
   fill: var(--accent);
   stroke: var(--accent);
   opacity: 1;
-  filter: drop-shadow(0 0 4px var(--accent)) drop-shadow(0 0 9px var(--accent));
+  filter: drop-shadow(0 0 6px var(--accent));
 }
 /* （旧 .light-shape は廃止: L字・T字ライトの未点灯判別は、太いパスの
    重ね描きではなく .wire--light の色替えで行う。重ね描きは線を太く
