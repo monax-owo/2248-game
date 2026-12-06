@@ -32,6 +32,17 @@
   box-shadow: var(--shadow-sm);
   font-weight: 700;
 }
+/* オプションパネル内のセグメント: 設定行を縦積みにし、セグメントを
+   全幅・均等幅で使う（横並び行に入れると幅不足でピルが潰れるため） */
+.setting--stack { flex-direction: column; align-items: stretch; gap: var(--space-6); }
+.seg--panel { display: flex; width: 100%; flex-wrap: nowrap; }
+.seg--panel button {
+  flex: 1 1 0;
+  white-space: nowrap;
+  padding-left: var(--space-6);
+  padding-right: var(--space-6);
+  font-size: var(--fs-sm);
+}
 
 /* 4列ステータス */
 .stats.cols-4 { grid-template-columns: repeat(4, 1fr); }

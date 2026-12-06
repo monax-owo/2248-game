@@ -159,14 +159,17 @@ export default function Circuit() {
   }
   recordPlayFor(size(), wrap(), rule()); // 初回パズル分
 
-  function regenerate(diffIndex: number, modeIndex: number, ruleIndex: number): void {
+  /* 使用するオプションは引数で明示的に受け取る。signal を set した直後に
+     get すると古い値が返ることがあるため、呼び出し側が「この生成で使う値」を
+     確定させて渡す（オプション切り替え時の即時反映で実際に踏んだ不具合） */
+  function regenerate(diffIndex: number, modeIndex: number, ruleIndex: number, opts: CircuitOptions): void {
     const sz = CIRCUIT_DIFFICULTIES[diffIndex].size;
     const w = CIRCUIT_MODES[modeIndex].wrap;
     const r = CIRCUIT_RULES[ruleIndex].id;
     const next = createPuzzle(sz, Math.random, w, {
       lockCount: r === "lock" ? lockTileCount(sz) : 0,
-      ltLights: options().ltLights,
-      randomStart: options().randomStart,
+      ltLights: opts.ltLights,
+      randomStart: opts.randomStart,
     });
     const mm = minMovesToSolve(next);
     setPuzzle(next);
@@ -180,23 +183,34 @@ export default function Circuit() {
 
   function newPuzzle(idx: number): void {
     setDiffIdx(idx);
-    regenerate(idx, modeIdx(), ruleIdx());
+    regenerate(idx, modeIdx(), ruleIdx(), options());
   }
 
   function changeMode(idx: number): void {
     setModeIdx(idx);
-    regenerate(diffIdx(), idx, ruleIdx());
+    regenerate(diffIdx(), idx, ruleIdx(), options());
   }
 
   function changeRule(idx: number): void {
     setRuleIdx(idx);
-    regenerate(diffIdx(), modeIdx(), idx);
+    regenerate(diffIdx(), modeIdx(), idx, options());
   }
 
   function updateOption(patch: Partial<CircuitOptions>): void {
     const next = { ...options(), ...patch };
     setOptions(next);
     saveRecord("circuit", "options", next);
+  }
+
+  /* 生成に効くオプション（L字・T字ライト／スタート位置）は、切り替えた
+     時点で現在の盤面には反映されないため、そのままでは「効いていない」
+     ように見える。切り替えと同時に新しいパズルを生成して即時反映する。
+     生成に使う値は signal の読み戻しに頼らず、確定した next を直接渡す */
+  function updateGenerationOption(patch: Partial<CircuitOptions>): void {
+    const next = { ...options(), ...patch };
+    setOptions(next);
+    saveRecord("circuit", "options", next);
+    regenerate(diffIdx(), modeIdx(), ruleIdx(), next);
   }
 
   function rotateTile(i: number, e: MouseEvent): void {
@@ -266,38 +280,11 @@ export default function Circuit() {
             )}
           </For>
         </div>
-        <div class="seg" role="group" aria-label="モード">
-          <For each={CIRCUIT_MODES}>
-            {(m, i) => (
-              <button
-                type="button"
-                data-mode={m.id}
-                aria-pressed={modeIdx() === i() ? "true" : "false"}
-                onClick={() => { if (modeIdx() !== i()) changeMode(i()); }}
-              >
-                {m.label}
-              </button>
-            )}
-          </For>
-        </div>
-        <div class="seg" role="group" aria-label="ルール">
-          <For each={CIRCUIT_RULES}>
-            {(r, i) => (
-              <button
-                type="button"
-                data-rule={r.id}
-                aria-pressed={ruleIdx() === i() ? "true" : "false"}
-                onClick={() => { if (ruleIdx() !== i()) changeRule(i()); }}
-              >
-                {r.label}
-              </button>
-            )}
-          </For>
-        </div>
         <button class="btn btn--primary" type="button" onClick={() => newPuzzle(diffIdx())}>
           新しいパズル
         </button>
       </div>
+      <p class="settings-note">モード・ルール・表示などの設定は下の「オプション」パネルにあります。</p>
 
       <Show when={wrap()}>
         <p class="settings-note">
@@ -409,6 +396,46 @@ export default function Circuit() {
       <details class="panel">
         <summary>オプション <span class="chev">▼</span></summary>
         <div class="body">
+          <div class="setting setting--stack">
+            <div class="meta">
+              <div class="name">モード</div>
+              <div class="desc">ラップでは盤面の上下左右の縁が繋がります。切り替えると新しいパズルが始まります。</div>
+            </div>
+            <div class="seg seg--panel" role="group" aria-label="モード">
+              <For each={CIRCUIT_MODES}>
+                {(m, i) => (
+                  <button
+                    type="button"
+                    data-mode={m.id}
+                    aria-pressed={modeIdx() === i() ? "true" : "false"}
+                    onClick={() => { if (modeIdx() !== i()) changeMode(i()); }}
+                  >
+                    {m.label}
+                  </button>
+                )}
+              </For>
+            </div>
+          </div>
+          <div class="setting setting--stack">
+            <div class="meta">
+              <div class="name">ルール</div>
+              <div class="desc">制限付きの遊び方を選べます。切り替えると新しいパズルが始まります。記録はルールごとに別々に残ります。</div>
+            </div>
+            <div class="seg seg--panel" role="group" aria-label="ルール">
+              <For each={CIRCUIT_RULES}>
+                {(r, i) => (
+                  <button
+                    type="button"
+                    data-rule={r.id}
+                    aria-pressed={ruleIdx() === i() ? "true" : "false"}
+                    onClick={() => { if (ruleIdx() !== i()) changeRule(i()); }}
+                  >
+                    {r.label}
+                  </button>
+                )}
+              </For>
+            </div>
+          </div>
           <div class="setting">
             <div class="meta">
               <div class="name">タイマー表示</div>
@@ -426,28 +453,28 @@ export default function Circuit() {
           <div class="setting">
             <div class="meta">
               <div class="name">L字・T字ライト</div>
-              <div class="desc">ON にすると角（L字）や分岐（T字）のタイルにもライトが付きます。OFF では末端の丸ライトのみになります。新しいパズルから適用されます。</div>
+              <div class="desc">ON にすると角（L字）や分岐（T字）のタイルにもライトが付きます。OFF では末端の丸ライトのみになります。切り替えると新しいパズルが始まります。</div>
             </div>
             <label class="switch">
               <input
                 type="checkbox"
                 aria-label="L字・T字ライト"
                 checked={options().ltLights}
-                onChange={(e) => updateOption({ ltLights: e.currentTarget.checked })}
+                onChange={(e) => updateGenerationOption({ ltLights: e.currentTarget.checked })}
               />
             </label>
           </div>
           <div class="setting">
             <div class="meta">
               <div class="name">スタート位置をランダムに</div>
-              <div class="desc">ON にすると電源が盤面中央ではなくランダムなマスになります（通常モードのみ）。新しいパズルから適用されます。</div>
+              <div class="desc">ON にすると電源が盤面中央ではなくランダムなマスになります（通常モードのみ）。切り替えると新しいパズルが始まります。</div>
             </div>
             <label class="switch">
               <input
                 type="checkbox"
                 aria-label="スタート位置をランダムに"
                 checked={options().randomStart}
-                onChange={(e) => updateOption({ randomStart: e.currentTarget.checked })}
+                onChange={(e) => updateGenerationOption({ randomStart: e.currentTarget.checked })}
               />
             </label>
           </div>
@@ -472,7 +499,7 @@ export default function Circuit() {
         <summary>遊び方 <span class="chev">▼</span></summary>
         <div class="body">
           <p>タイルをタップするたびに、時計回りに90°回転します。</p>
-          <p>配線同士が正しく向き合うと電気が流れ、通電した線は薄く光ります（線の太さ・光り方は全ての形で共通です）。末端のライト（丸）ははっきり発光します。L字・T字のライトは、点灯する前は線の色が少し違うので見分けられます。</p>
+          <p>配線同士が正しく向き合うと電気が流れ、通電した線は薄く光ります（線の太さ・光り方は全ての形で共通です）。末端のライト（丸）ははっきり発光します。オプションの「L字・T字ライト」が ON のときは角や分岐のタイルもライトとして数えられますが、丸マーカーは付かず、見た目では末端のライトと区別できません。</p>
           <p>全タイルが通電し、どこにも余った端子が無ければクリアです。</p>
           <p>パズルは必ず解ける形で生成されます。</p>
           <p>ラップモードでは盤面の上下左右の縁が繋がり、端の端子は反対側のタイルと接続します。記録はモードごとに別々に残ります。</p>
