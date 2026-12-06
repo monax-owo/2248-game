@@ -115,6 +115,8 @@
   stroke-width: 9;
   fill: none;
   stroke-linecap: round;
+  /* L字の角は丸めず直角に立てる（ポリラインの頂点はこの指定で決まる） */
+  stroke-linejoin: miter;
   opacity: 0.55;
 }
 /* （旧 .wire--light は廃止: 未点灯の L字・T字ライト線だけ色と濃さを変えて

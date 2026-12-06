@@ -575,6 +575,65 @@ describe("通常モード生成（フロンティア成長＋山登り）", () =
   }, 30000);
 });
 
+describe("スタート位置オプション（ランダムスタート）", () => {
+  it("randomStart: true では電源が中央とは限らず、可解性と次数上限が保たれる（各サイズ20試行）", () => {
+    for (const size of [5, 7, 9]) {
+      const center = (size >> 1) * size + (size >> 1);
+      const rng = mulberry32(size * 60606 + 7);
+      let offCenter = 0;
+      for (let t = 0; t < 20; t++) {
+        const p = createPuzzle(size, rng, false, { randomStart: true });
+        expect(p.source).toBeGreaterThanOrEqual(0);
+        expect(p.source).toBeLessThan(size * size);
+        if (p.source !== center) offCenter++;
+        // 次数上限3・T字上限はランダム起点でも保たれる
+        let tCount = 0;
+        for (const m of p.base) {
+          const pc = popcount(m);
+          expect(pc).toBeGreaterThanOrEqual(1);
+          expect(pc).toBeLessThanOrEqual(3);
+          if (pc === 3) tCount++;
+        }
+        expect(tCount).toBeLessThanOrEqual(tJunctionCap(size));
+        // 初期状態は未クリア、全回転0でクリア（可解性は不変）
+        expect(evaluate(size, p).solved).toBe(false);
+        const solved = evaluate(size, { ...p, rot: p.rot.map(() => 0) });
+        expect(solved.solved).toBe(true);
+        expect(solved.poweredCount).toBe(size * size);
+      }
+      // 20試行のうち少なくとも1回は中央以外が電源になる
+      expect(offCenter).toBeGreaterThan(0);
+    }
+  }, 60000);
+  it("randomStart: false（および省略時）では電源は従来どおり盤面中央", () => {
+    for (const size of [5, 7, 9]) {
+      const center = (size >> 1) * size + (size >> 1);
+      const rng = mulberry32(size * 31415 + 2);
+      for (let t = 0; t < 10; t++) {
+        expect(createPuzzle(size, rng, false, { randomStart: false }).source).toBe(center);
+        expect(createPuzzle(size, rng).source).toBe(center);
+      }
+    }
+  }, 60000);
+  it("generateNetworkNormal は startIdx を起点に成長し、次数上限を保つ", () => {
+    for (const size of [5, 7, 9]) {
+      const rng = mulberry32(size * 27182 + 1);
+      for (const startIdx of [0, size - 1, size * size - 1, size * (size - 1)]) {
+        const base = generateNetworkNormal(size, rng, startIdx);
+        expect(base.length).toBe(size * size);
+        let bitSum = 0;
+        for (const m of base) {
+          const pc = popcount(m);
+          expect(pc).toBeGreaterThanOrEqual(1);
+          expect(pc).toBeLessThanOrEqual(3);
+          bitSum += pc;
+        }
+        expect(bitSum / 2).toBe(size * size - 1); // 木である
+      }
+    }
+  }, 60000);
+});
+
 describe("論理ソルバー（logicDeterminedRatio）", () => {
   it("推論で全確定できる手組み盤面は 1 になる", () => {
     // 3×3: 中央が十字、上下がT字、他は葉の木。盤端と隣接整合だけで全て決まる

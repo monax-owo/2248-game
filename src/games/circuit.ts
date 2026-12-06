@@ -8,7 +8,8 @@
 // 通常モードの生成は、次数上限（最大3）＋T字数上限付きのフロンティア
 // 成長で木を作り、論理ソルバーで測った「推論だけで確定できる割合」が
 // 難易度の目標ティアに近づくよう、辺の付け替え変異の山登りで調整する
-// 方式（詳細は generateNetworkNormal のコメント参照）。電源は盤面中央。
+// 方式（詳細は generateNetworkNormal のコメント参照）。電源は既定で
+// 盤面中央だが、オプションでランダムなセルを起点にすることもできる。
 // ラップモードの生成は従来の重み付き Prim 法のまま。
 
 /* 方向: 0=北 1=東 2=南 3=西。接続は4bitマスクで表す。 */
@@ -144,14 +145,14 @@ export function tJunctionCap(size: number): number {
   return Math.floor(size * size * ratio);
 }
 
-/* フロンティア成長: 中央セルから木を育てる。次数は最大3（十字なし）、
-   次数3セルの数は tCap 以下に抑える。行き詰まったら null を返す
-   （呼び出し側で再試行する）。接続候補は一様ランダムに選ぶ */
-function growTreeCapped(size: number, rng: Rng, tCap: number): number[] | null {
+/* フロンティア成長: 起点セル（既定は中央）から木を育てる。次数は最大3
+   （十字なし）、次数3セルの数は tCap 以下に抑える。行き詰まったら
+   null を返す（呼び出し側で再試行する）。接続候補は一様ランダムに選ぶ */
+function growTreeCapped(size: number, rng: Rng, tCap: number, startIdx: number): number[] | null {
   const total = size * size;
   const mask = new Array<number>(total).fill(0);
   const inTree = new Array<boolean>(total).fill(false);
-  inTree[centerIndex(size)] = true;
+  inTree[startIdx] = true;
   let inCount = 1;
   let tCount = 0;
   while (inCount < total) {
@@ -336,14 +337,18 @@ function mutateTreeOnce(base: number[], size: number, rng: Rng, tCap: number): n
    無条件変異を数回まとめて適用する多様化ジャンプで停滞を抜ける
    （ジャンプ先が現状より大きく悪化する場合は受け入れない）。
    反復上限に達したら、その時点の最良（＝現在値）を返すフォールバック */
-export function generateNetworkNormal(size: number, rng: Rng = Math.random): number[] {
+export function generateNetworkNormal(
+  size: number,
+  rng: Rng = Math.random,
+  startIdx: number = centerIndex(size)
+): number[] {
   const tCap = tJunctionCap(size);
   let grown: number[] | null = null;
-  for (let att = 0; att < 100 && !grown; att++) grown = growTreeCapped(size, rng, tCap);
+  for (let att = 0; att < 100 && !grown; att++) grown = growTreeCapped(size, rng, tCap, startIdx);
   if (!grown) {
     /* 成長が繰り返し行き詰まる場合の保険: T字上限を外して再試行し、
        それでも駄目ならラップと共通の Prim 法（可解性は保たれる） */
-    for (let att = 0; att < 100 && !grown; att++) grown = growTreeCapped(size, rng, size * size);
+    for (let att = 0; att < 100 && !grown; att++) grown = growTreeCapped(size, rng, size * size, startIdx);
     if (!grown) return generateNetworkPrim(size, rng, false);
   }
   let base: number[] = grown;
@@ -376,10 +381,11 @@ export function generateNetworkNormal(size: number, rng: Rng = Math.random): num
 }
 
 /* 全域木を生成して各セルの「正解の接続マスク」を返す。
-   通常モードは新方式（generateNetworkNormal）、ラップは Prim 法 */
-export function generateNetwork(size: number, rng: Rng = Math.random, wrap = false): number[] {
+   通常モードは新方式（generateNetworkNormal）、ラップは Prim 法。
+   startIdx は通常モードの成長起点（電源位置）。省略時は盤面中央 */
+export function generateNetwork(size: number, rng: Rng = Math.random, wrap = false, startIdx?: number): number[] {
   if (wrap) return generateNetworkPrim(size, rng, true);
-  return generateNetworkNormal(size, rng);
+  return generateNetworkNormal(size, rng, startIdx);
 }
 
 /* ライト割り当て: 末端（次数1）と分岐（次数3・4）は常にライト。
@@ -421,6 +427,10 @@ export interface CreatePuzzleOptions {
   /* L字・T字ライト（分岐・十字・角のライト）。false で末端のみ。
      省略時は true（従来動作） */
   ltLights?: boolean;
+  /* 通常モードで電源をランダムなセルに置く。true のときは選ばれた
+     セルを起点に生成し、そのセルが電源になる。省略時は false で
+     電源は盤面中央に固定。ラップモードでは無効（従来どおり葉から選択） */
+  randomStart?: boolean;
 }
 
 /* ロックタイル数の標準値: 全タイルの約12% */
@@ -434,9 +444,10 @@ export function createPuzzle(
   wrap = false,
   opts: CreatePuzzleOptions = {}
 ): CircuitPuzzle {
-  const base = generateNetwork(size, rng, wrap);
   let source: number;
+  let base: number[];
   if (wrap) {
+    base = generateNetwork(size, rng, wrap);
     /* ラップ: 電源は端子（葉）セルのどれか（従来どおり） */
     const leaves: number[] = [];
     for (let i = 0; i < base.length; i++) {
@@ -444,8 +455,11 @@ export function createPuzzle(
     }
     source = leaves[Math.floor(rng() * leaves.length)];
   } else {
-    /* 通常: 電源は盤面中央に固定（中央セルの次数は1〜3のいずれもありうる） */
-    source = centerIndex(size);
+    /* 通常: 電源は既定で盤面中央に固定（次数は1〜3のいずれもありうる）。
+       randomStart のときは生成前にランダムなセルを起点として選び、
+       そのセルから成長させて電源にする */
+    source = opts.randomStart ? Math.floor(rng() * size * size) : centerIndex(size);
+    base = generateNetwork(size, rng, wrap, source);
   }
   const rot = base.map(() => Math.floor(rng() * 4));
   const lights = assignLights(base, size, rng, opts.ltLights ?? true);
@@ -646,10 +660,15 @@ export interface CircuitOptions {
   /* L字・T字ライト（分岐・十字・角にもライトを付ける）。生成に効く設定で、
      次に生成するパズルから適用される */
   ltLights: boolean;
+  /* スタート位置（電源）をランダムにする。false のときは盤面中央に
+     固定（従来動作）。生成に効く設定で、次に生成するパズルから
+     適用される。通常モードのみ有効（ラップは従来どおり葉から選択） */
+  randomStart: boolean;
 }
 
 export const DEFAULT_CIRCUIT_OPTIONS: CircuitOptions = {
   showTimer: true,
   animateRotation: true,
   ltLights: true,
+  randomStart: false,
 };

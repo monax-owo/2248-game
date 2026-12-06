@@ -33,7 +33,7 @@ const EDGE: Record<number, [number, number]> = { 0: [50, 2], 1: [98, 50], 2: [50
 function tileSvgString(mask: number, isSource: boolean, isLight: boolean): string {
   const dirs: number[] = [];
   for (let d = 0; d < 4; d++) if (mask & (1 << d)) dirs.push(d);
-  const isCurve =
+  const isCorner =
     dirs.length === 2 &&
     ((dirs[0] + 1) % 4 === dirs[1] || (dirs[1] + 1) % 4 === dirs[0]);
   const wireClass = "wire";
@@ -43,10 +43,13 @@ function tileSvgString(mask: number, isSource: boolean, isLight: boolean): strin
     const p = EDGE[dirs[0]];
     paths =
       '<path class="' + wireClass + '" d="M50 50 L' + p[0] + " " + p[1] + '"/>';
-  } else if (isCurve) {
+  } else if (isCorner) {
+    /* L字: 端子→中心→端子のポリラインで描き、角は丸めず直角にする
+       （以前は Q カーブで角に丸みを付けていた）。角の立ち方は
+       games.css の .wire の stroke-linejoin: miter で決まる */
     const p1 = EDGE[dirs[0]], p2 = EDGE[dirs[1]];
     paths =
-      '<path class="' + wireClass + '" d="M' + p1[0] + " " + p1[1] + " Q50 50 " + p2[0] + " " + p2[1] + '"/>';
+      '<path class="' + wireClass + '" d="M' + p1[0] + " " + p1[1] + " L50 50 L" + p2[0] + " " + p2[1] + '"/>';
   } else if (dirs.length === 2) {
     /* 直線: 中心を通る1本の線 */
     const p1 = EDGE[dirs[0]], p2 = EDGE[dirs[1]];
@@ -114,7 +117,10 @@ export default function Circuit() {
   const [options, setOptions] = createSignal<CircuitOptions>(
     { ...DEFAULT_CIRCUIT_OPTIONS, ...loadRecord<CircuitOptions>("circuit", "options", DEFAULT_CIRCUIT_OPTIONS) }
   );
-  const initialPuzzle = createPuzzle(size(), Math.random, false, { ltLights: options().ltLights });
+  const initialPuzzle = createPuzzle(size(), Math.random, false, {
+    ltLights: options().ltLights,
+    randomStart: options().randomStart,
+  });
   const [puzzle, setPuzzle] = createSignal<CircuitPuzzle>(initialPuzzle);
   const [initialMinMoves, setInitialMinMoves] = createSignal(minMovesToSolve(initialPuzzle));
   const [moves, setMoves] = createSignal(0);
@@ -160,6 +166,7 @@ export default function Circuit() {
     const next = createPuzzle(sz, Math.random, w, {
       lockCount: r === "lock" ? lockTileCount(sz) : 0,
       ltLights: options().ltLights,
+      randomStart: options().randomStart,
     });
     const mm = minMovesToSolve(next);
     setPuzzle(next);
@@ -427,6 +434,20 @@ export default function Circuit() {
                 aria-label="L字・T字ライト"
                 checked={options().ltLights}
                 onChange={(e) => updateOption({ ltLights: e.currentTarget.checked })}
+              />
+            </label>
+          </div>
+          <div class="setting">
+            <div class="meta">
+              <div class="name">スタート位置をランダムに</div>
+              <div class="desc">ON にすると電源が盤面中央ではなくランダムなマスになります（通常モードのみ）。新しいパズルから適用されます。</div>
+            </div>
+            <label class="switch">
+              <input
+                type="checkbox"
+                aria-label="スタート位置をランダムに"
+                checked={options().randomStart}
+                onChange={(e) => updateOption({ randomStart: e.currentTarget.checked })}
               />
             </label>
           </div>
