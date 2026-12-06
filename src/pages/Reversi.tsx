@@ -33,9 +33,13 @@ export default function Reversi() {
     return black > white ? "win" : black < white ? "lose" : "draw";
   };
 
-  function recordResult(): void {
-    const r = result();
-    if (!r) return;
+  let recorded = false;
+  function recordResult(finalBoard: Disc[]): void {
+    if (recorded) return;
+    if (!isGameOver(finalBoard)) return;
+    const { black, white } = countDiscs(finalBoard);
+    const r = black > white ? "win" : black < white ? "lose" : "draw";
+    recorded = true;
     const id = diff().id;
     const cur = stats()[id] ?? { win: 0, lose: 0, draw: 0 };
     const next = { ...stats(), [id]: { ...cur, [r]: cur[r as keyof RvStats] + 1 } };
@@ -74,7 +78,7 @@ export default function Reversi() {
   function finishCheck(b: Disc[]): void {
     if (isGameOver(b)) {
       setBoard(b);
-      recordResult();
+      recordResult(b);
     }
   }
 
@@ -85,13 +89,14 @@ export default function Reversi() {
     const next = applyMove(board(), mv, BLACK);
     setBoard(next);
     setMessage("");
-    if (isGameOver(next)) { recordResult(); return; }
+    if (isGameOver(next)) { recordResult(next); return; }
     setTurn(WHITE);
     scheduleCpu(next);
   }
 
   function newGame(idx: number): void {
     if (timer) clearTimeout(timer);
+    recorded = false;
     setDiffIdx(idx);
     setBoard(initialBoard());
     setTurn(BLACK);

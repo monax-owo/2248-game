@@ -168,7 +168,7 @@ export default function Kakuro() {
       </Show>
 
       <div class="board-frame kk-frame">
-        <Show when={puzzle()} fallback={<p class="kk-loading">生成中…</p>}>
+        <Show when={puzzle()} keyed fallback={<p class="kk-loading">生成中…</p>}>
           <div
             class="kk-board"
             style={{ "grid-template-columns": `repeat(${puzzle()!.size}, 1fr)` }}

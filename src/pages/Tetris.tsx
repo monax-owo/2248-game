@@ -46,23 +46,23 @@ export default function Tetris() {
     return { next, rest: rest.length ? rest : createBag() };
   }
 
-  function spawn(b: Board, q: PieceType[]): void {
+  function spawn(b: Board, q: PieceType[], currentScore: number): void {
     const { next, rest } = takeNext(q);
     setQueue(rest);
     const a = spawnFor(next);
     if (!isValidPosition(b, a.shape, a.x, a.y)) {
       setActive(null);
       setStatus("over");
-      saveBest();
+      saveBest(currentScore);
       return;
     }
     setActive(a);
   }
 
-  function saveBest(): void {
+  function saveBest(finalScore: number): void {
     const id = TETRIS_DIFFICULTIES[diffIdx()].id;
-    if (score() > (bests()[id] ?? 0)) {
-      const all = { ...bests(), [id]: score() };
+    if (finalScore > (bests()[id] ?? 0)) {
+      const all = { ...bests(), [id]: finalScore };
       setBests(all);
       saveRecord("tetris", "best", all);
     }
@@ -75,18 +75,20 @@ export default function Tetris() {
     setScore(0);
     setLines(0);
     setStatus("playing");
-    spawn(b, createBag());
+    spawn(b, createBag(), 0);
   }
 
-  function lock(a: Active): void {
+  function lock(a: Active, bonus = 0): void {
     const placed = placePiece(board(), a.shape, a.x, a.y);
     const cleared = clearLines(placed);
     setBoard(cleared.board);
+    const lineScore = cleared.lines ? scoreForLines(cleared.lines, level()) : 0;
+    const total = score() + bonus + lineScore;
+    if (bonus || lineScore) setScore(total);
     if (cleared.lines) {
-      setScore((s) => s + scoreForLines(cleared.lines, level()));
       setLines((l) => l + cleared.lines);
     }
-    spawn(cleared.board, queue());
+    spawn(cleared.board, queue(), total);
   }
 
   function stepDown(lockIfBlocked: boolean): void {
@@ -133,8 +135,7 @@ export default function Tetris() {
     const a = active();
     if (!a || status() !== "playing") return;
     const gy = dropY(board(), a.shape, a.x, a.y);
-    setScore((s) => s + 2 * (gy - a.y));
-    lock({ ...a, y: gy });
+    lock({ ...a, y: gy }, 2 * (gy - a.y));
   }
 
   function togglePause(): void {
