@@ -17,46 +17,37 @@ const EDGE: Record<number, [number, number]> = { 0: [50, 2], 1: [98, 50], 2: [50
 
 /* タイル1枚のSVG文字列（回転0の向きで描き、回転はCSS transformで表す。
    元実装と同じく文字列で組み立て、innerHTML で差し込む）。
+   線は形状・状態によらず .wire ただ1種類だけ。太さ・色・光り方は
+   games.css の .wire 単一ルールで決まる（属性での個別指定はしない）。
    ライトタイルの表示: 末端（端子1つ）は丸マーカー（.light-dot）が点灯する。
-   L字・T字など端子2つ以上は導線と同じ形のパス（.light-shape）を重ねるが、
-   それは未点灯時の形判別用で、点灯時の光は .wire 側に一本化する
-   （games.css の .lit .light-shape 参照） */
+   L字・T字など端子2つ以上のライトは、未点灯時に線の色だけを変えて
+   判別できるようにする（.wire--light。太さは通常の線と変えない）。
+   以前は判別用に太いパス（.light-shape 13px）を重ねていたが、線が太く
+   見え、中心で重なって丸状の膨らみにもなっていたため廃止した */
 function tileSvgString(mask: number, isSource: boolean, isLight: boolean): string {
   const dirs: number[] = [];
   for (let d = 0; d < 4; d++) if (mask & (1 << d)) dirs.push(d);
   const isCurve =
     dirs.length === 2 &&
     ((dirs[0] + 1) % 4 === dirs[1] || (dirs[1] + 1) % 4 === dirs[0]);
+  const wireClass = isLight && dirs.length >= 2 ? "wire wire--light" : "wire";
   let paths = "";
-  const shapeD: string[] = []; // ライト形状（導線と同じ d を集める）
   if (isCurve) {
     const p1 = EDGE[dirs[0]], p2 = EDGE[dirs[1]];
-    const dstr = "M" + p1[0] + " " + p1[1] + " Q50 50 " + p2[0] + " " + p2[1];
-    shapeD.push(dstr);
     paths =
-      '<path class="wire-under" d="' + dstr + '" stroke-width="17"/>' +
-      '<path class="wire" d="' + dstr + '" stroke-width="9"/>';
+      '<path class="' + wireClass + '" d="M' + p1[0] + " " + p1[1] + " Q50 50 " + p2[0] + " " + p2[1] + '"/>';
   } else {
     dirs.forEach((dir) => {
       const p = EDGE[dir];
-      const dd = "M50 50 L" + p[0] + " " + p[1];
-      shapeD.push(dd);
       paths +=
-        '<path class="wire-under" d="' + dd + '" stroke-width="17"/>' +
-        '<path class="wire" d="' + dd + '" stroke-width="9"/>';
+        '<path class="' + wireClass + '" d="M50 50 L' + p[0] + " " + p[1] + '"/>';
     });
-    /* 中心の丸（node）は置かない。導線は中心で突き合わせ、丸みは
-       stroke-linecap: round の重なりで自然に繋がる。盤面で丸が残るのは
-       末端ライトの .light-dot だけ */
+    /* 中心の丸（node）は置かない。線は中心で突き合わせ、round linecap の
+       膨らみは線幅（半径＝太さの半分）以内に収まるので、中心に丸状の
+       膨らみはできない。盤面で丸が残るのは末端ライトの .light-dot だけ */
   }
-  if (isLight) {
-    if (dirs.length <= 1) {
-      paths += '<circle class="light-dot" cx="50" cy="50" r="11"/>';
-    } else {
-      shapeD.forEach((dd) => {
-        paths += '<path class="light-shape" d="' + dd + '" stroke-width="13"/>';
-      });
-    }
+  if (isLight && dirs.length <= 1) {
+    paths += '<circle class="light-dot" cx="50" cy="50" r="11"/>';
   }
   if (isSource) {
     /* 電源マスも丸は使わない。四角い枠（.core-frame）＋四角い地（.core-box）に
@@ -441,7 +432,7 @@ export default function Circuit() {
         <summary>遊び方 <span class="chev">▼</span></summary>
         <div class="body">
           <p>タイルをタップするたびに、時計回りに90°回転します。</p>
-          <p>配線同士が正しく向き合うと電気が流れ、そのタイルのライトが点灯します（末端のライトは丸、L字・T字のライトはその形が光ります）。導線自体は光りません。</p>
+          <p>配線同士が正しく向き合うと電気が流れ、通電した線は薄く光ります（線の太さ・光り方は全ての形で共通です）。末端のライト（丸）ははっきり発光します。L字・T字のライトは、点灯する前は線の色が少し違うので見分けられます。</p>
           <p>全タイルが通電し、どこにも余った端子が無ければクリアです。</p>
           <p>パズルは必ず解ける形で生成されます。</p>
           <p>ラップモードでは盤面の上下左右の縁が繋がり、端の端子は反対側のタイルと接続します。記録はモードごとに別々に残ります。</p>
