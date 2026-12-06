@@ -109,6 +109,92 @@ describe("createPuzzle / evaluate", () => {
   });
 });
 
+describe("通電検知の回帰（参照実装との一致）", () => {
+  /* 独立した参照実装: 方向ベクトルと「向きの集合」だけで書いた BFS。
+     ポート: 元の向き d0 の端子は時計回り回転 r のあと (d0 + r) % 4 を向く。
+     伝播条件は「自タイルが方向 d の端子を持ち、隣タイルが反対方向の
+     端子を持つ」場合のみ。実装側のビット演算とは独立に定義する */
+  const RDX = [0, 1, 0, -1];
+  const RDY = [-1, 0, 1, 0];
+  function refPorts(base: number, rot: number): Set<number> {
+    const s = new Set<number>();
+    for (let d0 = 0; d0 < 4; d0++) if (base & (1 << d0)) s.add((d0 + rot) % 4);
+    return s;
+  }
+  function refNeighbor(size: number, x: number, y: number, d: number, wrap: boolean): number | null {
+    let nx = x + RDX[d], ny = y + RDY[d];
+    if (wrap) {
+      nx = ((nx % size) + size) % size;
+      ny = ((ny % size) + size) % size;
+    } else if (nx < 0 || ny < 0 || nx >= size || ny >= size) return null;
+    return ny * size + nx;
+  }
+  function refPowered(size: number, base: number[], rot: number[], source: number, wrap: boolean): boolean[] {
+    const total = size * size;
+    const on = new Array<boolean>(total).fill(false);
+    const q = [source];
+    on[source] = true;
+    while (q.length) {
+      const cur = q.shift()!;
+      const cx = cur % size, cy = Math.floor(cur / size);
+      for (const d of refPorts(base[cur], rot[cur])) {
+        const ni = refNeighbor(size, cx, cy, d, wrap);
+        if (ni == null || on[ni]) continue;
+        if (refPorts(base[ni], rot[ni]).has((d + 2) % 4)) {
+          on[ni] = true;
+          q.push(ni);
+        }
+      }
+    }
+    return on;
+  }
+  /* 参照側のクリア定義: 全セル通電 かつ 全端子が相手の端子と向き合う
+     （盤外を向く端子が無い） */
+  function refSolved(size: number, base: number[], rot: number[], source: number, wrap: boolean): boolean {
+    const on = refPowered(size, base, rot, source, wrap);
+    if (on.some((v) => !v)) return false;
+    for (let i = 0; i < size * size; i++) {
+      const x = i % size, y = Math.floor(i / size);
+      for (const d of refPorts(base[i], rot[i])) {
+        const ni = refNeighbor(size, x, y, d, wrap);
+        if (ni == null) return false;
+        if (!refPorts(base[ni], rot[ni]).has((d + 2) % 4)) return false;
+      }
+    }
+    return true;
+  }
+
+  it("通電集合・点灯ライト数・クリア判定が参照実装と一致する（多数シード×ランダム回転×通常/ラップ）", () => {
+    for (const size of [5, 7, 9]) {
+      for (const wrap of [false, true]) {
+        const rng = mulberry32(size * 31337 + (wrap ? 7 : 0));
+        const trials = size === 9 ? 15 : 30;
+        for (let trial = 0; trial < trials; trial++) {
+          const p = createPuzzle(size, rng, wrap);
+          // 生成直後／ランダム回転／全回転0（解）の3状態で照合する
+          const states = [
+            p.rot,
+            p.base.map(() => Math.floor(rng() * 4)),
+            p.base.map(() => 0),
+          ];
+          for (const rot of states) {
+            const state = { ...p, rot };
+            const ev = evaluate(size, state, wrap);
+            const ref = refPowered(size, state.base, rot, state.source, wrap);
+            expect(ev.powered).toEqual(ref);
+            expect(ev.poweredCount).toBe(ref.filter(Boolean).length);
+            const lights = state.lights ?? [];
+            let refLit = 0;
+            for (let i = 0; i < size * size; i++) if (lights[i] && ref[i]) refLit++;
+            expect(ev.litLights).toBe(refLit);
+            expect(ev.solved).toBe(refSolved(size, state.base, rot, state.source, wrap));
+          }
+        }
+      }
+    }
+  }, 120000);
+});
+
 describe("難易度", () => {
   it("プリセットは3段階で盤面サイズが異なる", () => {
     expect(CIRCUIT_DIFFICULTIES.length).toBe(3);
