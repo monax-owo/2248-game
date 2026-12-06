@@ -20,6 +20,8 @@ const EDGE: Record<number, [number, number]> = { 0: [50, 2], 1: [98, 50], 2: [50
    線は形状・状態によらず .wire ただ1種類だけ。太さ・色・光り方は
    games.css の .wire 単一ルールで決まる（属性での個別指定はしない）。
    ライトタイルの表示: 末端（端子1つ）は丸マーカー（.light-dot）が点灯する。
+   丸はタイル中心には置かず、配線が中心を通り抜けた先の終端位置に描く
+   （中心に置くと「中央の丸」に見えるため。Quiet Grid の描き方と同じ）。
    L字・T字など端子2つ以上のライトは、未点灯時に線の色だけを変えて
    判別できるようにする（.wire--light。太さは通常の線と変えない）。
    以前は判別用に太いパス（.light-shape 13px）を重ねていたが、線が太く
@@ -32,7 +34,21 @@ function tileSvgString(mask: number, isSource: boolean, isLight: boolean): strin
     ((dirs[0] + 1) % 4 === dirs[1] || (dirs[1] + 1) % 4 === dirs[0]);
   const wireClass = isLight && dirs.length >= 2 ? "wire wire--light" : "wire";
   let paths = "";
-  if (isCurve) {
+  if (dirs.length === 1) {
+    /* 末端タイル: 線は端子側の縁から中心を通り抜け、反対側で丸（ライト）に
+       ぶつかって終わる。丸の中心はタイル中心から DOT_OFFSET ずらした
+       終端位置に置く。以前は丸を中心 (50,50) に描いていたため、末端タイル
+       の中央に丸があるように見えていた（個数の計測では漏れた不具合） */
+    const DOT_OFFSET = 24;
+    const p = EDGE[dirs[0]];
+    const ux = (p[0] - 50) / 48, uy = (p[1] - 50) / 48; // 中心→端子方向
+    const bx = 50 - ux * DOT_OFFSET, by = 50 - uy * DOT_OFFSET;
+    paths =
+      '<path class="' + wireClass + '" d="M' + p[0] + " " + p[1] + " L" + bx + " " + by + '"/>';
+    if (isLight) {
+      paths += '<circle class="light-dot" cx="' + bx + '" cy="' + by + '" r="11"/>';
+    }
+  } else if (isCurve) {
     const p1 = EDGE[dirs[0]], p2 = EDGE[dirs[1]];
     paths =
       '<path class="' + wireClass + '" d="M' + p1[0] + " " + p1[1] + " Q50 50 " + p2[0] + " " + p2[1] + '"/>';
@@ -44,10 +60,8 @@ function tileSvgString(mask: number, isSource: boolean, isLight: boolean): strin
     });
     /* 中心の丸（node）は置かない。線は中心で突き合わせ、round linecap の
        膨らみは線幅（半径＝太さの半分）以内に収まるので、中心に丸状の
-       膨らみはできない。盤面で丸が残るのは末端ライトの .light-dot だけ */
-  }
-  if (isLight && dirs.length <= 1) {
-    paths += '<circle class="light-dot" cx="50" cy="50" r="11"/>';
+       膨らみはできない。盤面で丸が残るのは末端ライトの .light-dot だけで、
+       その位置も中心ではなく配線の終端側にずらしてある */
   }
   if (isSource) {
     /* 電源マスも丸は使わない。四角い枠（.core-frame）＋四角い地（.core-box）に
