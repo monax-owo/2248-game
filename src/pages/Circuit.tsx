@@ -90,20 +90,22 @@ export default function Circuit() {
   }
   recordPlayFor(size(), wrap()); // 初回パズル分
 
-  function regenerate(): void {
-    setPuzzle(createPuzzle(size(), Math.random, wrap()));
+  function regenerate(diffIndex: number, modeIndex: number): void {
+    const sz = CIRCUIT_DIFFICULTIES[diffIndex].size;
+    const w = CIRCUIT_MODES[modeIndex].wrap;
+    setPuzzle(createPuzzle(sz, Math.random, w));
     setMoves(0);
-    recordPlayFor(size(), wrap());
+    recordPlayFor(sz, w);
   }
 
   function newPuzzle(idx: number): void {
     setDiffIdx(idx);
-    regenerate();
+    regenerate(idx, modeIdx());
   }
 
   function changeMode(idx: number): void {
     setModeIdx(idx);
-    regenerate();
+    regenerate(diffIdx(), idx);
   }
 
   function rotateTile(i: number, e: MouseEvent): void {
