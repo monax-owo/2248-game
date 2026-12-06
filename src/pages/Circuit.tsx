@@ -1,7 +1,8 @@
 // Circuit ゲーム画面（ルート: /circuit）
 // タイルをタップで90°回転させ、電源から全タイルに通電し、
 // 余った端子が無ければクリア。ロジックは src/games/circuit.ts。
-// 表示: 通電しても導線は光らず、ライト（丸マーカー）だけが点灯する。
+// 表示: 通電しても導線は光らず、ライトだけが点灯する（末端は丸、
+// L字・T字ライトはその形が光る）。電源マスも発光はしない。
 import { createSignal, createMemo, For, Show, onCleanup } from "solid-js";
 import { url } from "../link.js";
 import {
@@ -16,7 +17,9 @@ const EDGE: Record<number, [number, number]> = { 0: [50, 2], 1: [98, 50], 2: [50
 
 /* タイル1枚のSVG文字列（回転0の向きで描き、回転はCSS transformで表す。
    元実装と同じく文字列で組み立て、innerHTML で差し込む）。
-   ライトタイルには導線の上に丸マーカー（.light-dot）を重ねる */
+   ライトタイルの点灯表示はタイルの形に合わせる: 末端（端子1つ）は
+   丸マーカー（.light-dot）、L字・T字など端子2つ以上は導線と同じ形の
+   パス（.light-shape）を重ね、その形自体が光る */
 function tileSvgString(mask: number, isSource: boolean, isLight: boolean): string {
   const dirs: number[] = [];
   for (let d = 0; d < 4; d++) if (mask & (1 << d)) dirs.push(d);
@@ -24,9 +27,11 @@ function tileSvgString(mask: number, isSource: boolean, isLight: boolean): strin
     dirs.length === 2 &&
     ((dirs[0] + 1) % 4 === dirs[1] || (dirs[1] + 1) % 4 === dirs[0]);
   let paths = "";
+  const shapeD: string[] = []; // ライト形状（導線と同じ d を集める）
   if (isCurve) {
     const p1 = EDGE[dirs[0]], p2 = EDGE[dirs[1]];
     const dstr = "M" + p1[0] + " " + p1[1] + " Q50 50 " + p2[0] + " " + p2[1];
+    shapeD.push(dstr);
     paths =
       '<path class="wire-under" d="' + dstr + '" stroke-width="17"/>' +
       '<path class="wire" d="' + dstr + '" stroke-width="9"/>';
@@ -34,6 +39,7 @@ function tileSvgString(mask: number, isSource: boolean, isLight: boolean): strin
     dirs.forEach((dir) => {
       const p = EDGE[dir];
       const dd = "M50 50 L" + p[0] + " " + p[1];
+      shapeD.push(dd);
       paths +=
         '<path class="wire-under" d="' + dd + '" stroke-width="17"/>' +
         '<path class="wire" d="' + dd + '" stroke-width="9"/>';
@@ -41,7 +47,13 @@ function tileSvgString(mask: number, isSource: boolean, isLight: boolean): strin
     if (!isLight) paths += '<circle class="node" cx="50" cy="50" r="7.5"/>';
   }
   if (isLight) {
-    paths += '<circle class="light-dot" cx="50" cy="50" r="11"/>';
+    if (dirs.length <= 1) {
+      paths += '<circle class="light-dot" cx="50" cy="50" r="11"/>';
+    } else {
+      shapeD.forEach((dd) => {
+        paths += '<path class="light-shape" d="' + dd + '" stroke-width="13"/>';
+      });
+    }
   }
   if (isSource) {
     paths +=
@@ -214,7 +226,7 @@ export default function Circuit() {
       </nav>
 
       <p class="settings-note">
-        タイルをタップすると90°回転します。電源（オレンジの丸）から電気が届いたタイルのライト（丸）が点灯します。全タイルに通電し、余った端子が無い状態にそろえればクリアです。
+        タイルをタップすると90°回転します。電源（オレンジの丸）から電気が届いたタイルのライトが点灯します。全タイルに通電し、余った端子が無い状態にそろえればクリアです。
       </p>
 
       <div class="toolbar">
@@ -424,7 +436,7 @@ export default function Circuit() {
         <summary>遊び方 <span class="chev">▼</span></summary>
         <div class="body">
           <p>タイルをタップするたびに、時計回りに90°回転します。</p>
-          <p>配線同士が正しく向き合うと電気が流れ、そのタイルのライト（丸）が点灯します。導線自体は光りません。</p>
+          <p>配線同士が正しく向き合うと電気が流れ、そのタイルのライトが点灯します（末端のライトは丸、L字・T字のライトはその形が光ります）。導線自体は光りません。</p>
           <p>全タイルが通電し、どこにも余った端子が無ければクリアです。</p>
           <p>パズルは必ず解ける形で生成されます。</p>
           <p>ラップモードでは盤面の上下左右の縁が繋がり、端の端子は反対側のタイルと接続します。記録はモードごとに別々に残ります。</p>

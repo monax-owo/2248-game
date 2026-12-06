@@ -107,7 +107,7 @@
   .circuit-tile-inner { transition: none; }
 }
 .circuit-tile svg { display: block; width: 100%; height: 100%; }
-/* 導線は通電しても光らない（常に一色）。光るのはライトの丸だけ */
+/* 導線は通電しても光らない（常に一色）。光るのはライトだけ（末端は丸、L字・T字はその形） */
 .circuit-tile .wire-under {
   stroke: transparent;
   fill: none;
@@ -133,15 +133,28 @@
   opacity: 1;
   filter: drop-shadow(0 0 4px var(--accent)) drop-shadow(0 0 9px var(--accent));
 }
-.circuit-tile .core { fill: var(--ink-soft); }
-.circuit-tile.on .core { fill: var(--circuit-source); }
+/* L字・T字ライト: 導線と同じ形のパスを重ね、形そのものが光る。
+   未点灯は導線より少し太く薄く重ねて、ライトであることと形が分かるようにする */
+.circuit-tile .light-shape {
+  stroke: var(--ink-soft);
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0.3;
+}
+.circuit-tile.lit .light-shape {
+  stroke: var(--accent);
+  opacity: 1;
+  /* 丸より長いパスなので、発光は丸（.light-dot）より弱めて形が潰れないようにする */
+  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 6px var(--accent));
+}
+/* 電源マス: 発光はさせず、電源と分かる静的な見た目（オレンジの丸＋輪）だけ */
+.circuit-tile .core { fill: var(--circuit-source); }
 .circuit-tile .core-ring {
   fill: none;
   stroke: var(--circuit-source);
   stroke-width: 3;
-  opacity: 0;
+  opacity: 0.45;
 }
-.circuit-tile.on .core-ring { opacity: 0.45; }
 /* ライト進捗（例: 3 / 24 lit） */
 .circuit-progress {
   margin: 0;
