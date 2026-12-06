@@ -3,8 +3,10 @@
 import { describe, it, expect } from "vitest";
 import {
   generateNetwork, createPuzzle, evaluate, rotMask, popcount, opp, DIRS,
-  CIRCUIT_DIFFICULTIES, CIRCUIT_MODES, circuitStatsKey, neighborCoord,
-  tapRotationKeyframes,
+  CIRCUIT_DIFFICULTIES, CIRCUIT_MODES, CIRCUIT_RULES, circuitStatsKey, neighborCoord,
+  tapRotationKeyframes, assignLights, isStraightMask, cornerLightProbability,
+  lockTileCount, minMovesToSolve, circuitRuleStatsKey, timeLimitSeconds,
+  moveLimitFor, isTimeUp, isMovesExceeded,
 } from "../src/games/circuit.js";
 
 function mulberry32(seed: number): () => number {
@@ -245,6 +247,205 @@ describe("ラップモード: 継ぎ目の接続（手組み盤面）", () => {
     const p = { base, rot: base.map(() => 0), source: 7 };
     expect(evaluate(3, p, true).powered[1]).toBe(true);
     expect(evaluate(3, p, false).powered[1]).toBe(false);
+  });
+});
+
+describe("生成改善: 分布の健全性（多数サンプルの緩い範囲指定）", () => {
+  it("T字割合とライト数が改善後の下限を満たす（各難易度×通常/ラップ）", () => {
+    for (const wrap of [false, true]) {
+      for (const size of [5, 7, 9]) {
+        const rng = mulberry32(size * 4242 + (wrap ? 11 : 0));
+        const trials = 200;
+        let tCount = 0, cells = 0, lightSum = 0, straightSum = 0;
+        for (let t = 0; t < trials; t++) {
+          const p = createPuzzle(size, rng, wrap);
+          for (let i = 0; i < p.base.length; i++) {
+            cells++;
+            const pc = popcount(p.base[i]);
+            if (pc === 3) tCount++;
+            if (pc === 2 && isStraightMask(p.base[i])) straightSum++;
+            if (p.lights![i]) lightSum++;
+          }
+        }
+        // 旧 DFS 生成では T字 ≈9.7%、ライト=葉のみ ≈12% だった
+        expect(tCount / cells).toBeGreaterThan(0.14); // T字割合の下限
+        expect(lightSum / trials).toBeGreaterThan(size * size * 0.5); // ライト数の下限
+        expect(straightSum / cells).toBeLessThan(0.25); // 直線の抑制
+      }
+    }
+  });
+});
+
+describe("ライト割り当て（L字・T字ライト）", () => {
+  it("次数1・3・4は常にライト、直線はライトでない、角は確率どおり現れる", () => {
+    for (const wrap of [false, true]) {
+      for (const size of [5, 7, 9]) {
+        const rng = mulberry32(size * 777 + (wrap ? 5 : 0));
+        let cornerTotal = 0, cornerLit = 0, tLights = 0, lLights = 0;
+        for (let t = 0; t < 100; t++) {
+          const p = createPuzzle(size, rng, wrap);
+          for (let i = 0; i < p.base.length; i++) {
+            const pc = popcount(p.base[i]);
+            if (pc === 1 || pc >= 3) expect(p.lights![i]).toBe(true);
+            if (pc === 2 && isStraightMask(p.base[i])) expect(p.lights![i]).toBe(false);
+            if (pc === 3 && p.lights![i]) tLights++;
+            if (pc === 2 && !isStraightMask(p.base[i])) {
+              cornerTotal++;
+              if (p.lights![i]) { cornerLit++; lLights++; }
+            }
+          }
+        }
+        // L/T ライトが安定して現れる
+        expect(tLights).toBeGreaterThan(0);
+        expect(lLights).toBeGreaterThan(0);
+        // 角ライトの比率は割当確率の近傍（緩い範囲）
+        const ratio = cornerLit / cornerTotal;
+        expect(ratio).toBeGreaterThan(cornerLightProbability(size) - 0.12);
+        expect(ratio).toBeLessThan(cornerLightProbability(size) + 0.12);
+      }
+    }
+  });
+  it("正解配置では全ライトが点灯する（各難易度×通常/ラップ）", () => {
+    for (const wrap of [false, true]) {
+      for (const size of [5, 7, 9]) {
+        const rng = mulberry32(size * 31 + (wrap ? 7 : 0));
+        for (let t = 0; t < 50; t++) {
+          const p = createPuzzle(size, rng, wrap);
+          const solved = evaluate(size, { ...p, rot: p.rot.map(() => 0) }, wrap);
+          expect(solved.solved).toBe(true);
+          expect(solved.totalLights).toBeGreaterThan(0);
+          expect(solved.litLights).toBe(solved.totalLights);
+        }
+      }
+    }
+  });
+  it("assignLights は決定的に形だけから決まる（次数1・3・4）", () => {
+    const base = [1, 5, 7, 15, 10, 3]; // 葉, 直線, T, 十字, 直線, 角
+    const lights = assignLights(base, 5, mulberry32(1));
+    expect(lights[0]).toBe(true);
+    expect(lights[1]).toBe(false);
+    expect(lights[2]).toBe(true);
+    expect(lights[3]).toBe(true);
+    expect(lights[4]).toBe(false);
+    expect(typeof lights[5]).toBe("boolean");
+  });
+  it("assignLights は ltLights=false で末端（次数1）のみライトになる", () => {
+    const base = [1, 5, 7, 15, 10, 3]; // 葉, 直線, T, 十字, 直線, 角
+    const lights = assignLights(base, 5, mulberry32(1), false);
+    expect(lights).toEqual([true, false, false, false, false, false]);
+  });
+  it("createPuzzle は ltLights=false で末端以外にライトを付けない（各難易度×通常/ラップ）", () => {
+    for (const wrap of [false, true]) {
+      for (const size of [5, 7, 9]) {
+        const rng = mulberry32(size * 77 + (wrap ? 5 : 0));
+        for (let t = 0; t < 50; t++) {
+          const p = createPuzzle(size, rng, wrap, { ltLights: false });
+          const lights = p.lights!;
+          for (let i = 0; i < lights.length; i++) {
+            if (lights[i]) expect(popcount(p.base[i])).toBe(1);
+          }
+          // 進捗カウントは末端ライトのみを数え、正解配置では全点灯する
+          const solved = evaluate(size, { ...p, rot: p.rot.map(() => 0) }, wrap);
+          expect(solved.solved).toBe(true);
+          expect(solved.totalLights).toBeGreaterThan(0);
+          expect(solved.litLights).toBe(solved.totalLights);
+        }
+      }
+    }
+  });
+  it("createPuzzle は ltLights=true（省略時含む）で分岐・角にもライトが付く", () => {
+    for (const wrap of [false, true]) {
+      for (const size of [5, 7, 9]) {
+        const rng = mulberry32(size * 99 + (wrap ? 11 : 0));
+        let branchLit = 0;
+        for (let t = 0; t < 50; t++) {
+          const p = createPuzzle(size, rng, wrap, { ltLights: true });
+          p.lights!.forEach((on, i) => {
+            if (on && popcount(p.base[i]) >= 3) branchLit++;
+          });
+        }
+        expect(branchLit).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe("ルールバリアント: 可解性とロックタイル", () => {
+  it("ロック付き生成でも正解配置がクリアになり、ロックは回転0で固定（各難易度×通常/ラップ）", () => {
+    for (const wrap of [false, true]) {
+      for (const size of [5, 7, 9]) {
+        const rng = mulberry32(size * 2024 + (wrap ? 13 : 0));
+        for (let t = 0; t < 50; t++) {
+          const p = createPuzzle(size, rng, wrap, { lockCount: lockTileCount(size) });
+          const lockedIdx = p.locked!.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
+          expect(lockedIdx.length).toBe(lockTileCount(size));
+          for (const i of lockedIdx) {
+            expect(p.rot[i]).toBe(0); // 正解の向きで固定
+            expect(i).not.toBe(p.source); // 電源はロックしない
+            const pc = popcount(p.base[i]);
+            expect(pc === 2 || pc === 3).toBe(true);
+          }
+          const solved = evaluate(size, { ...p, rot: p.rot.map(() => 0) }, wrap);
+          expect(solved.solved).toBe(true);
+          expect(evaluate(size, p, wrap).solved).toBe(false); // 初期状態は未クリア
+        }
+      }
+    }
+  });
+  it("全ルール前提×各難易度×通常/ラップで正解配置がクリアになる", () => {
+    // ルールは生成への影響がロック有無だけなので、ロック有無の両方で担保する
+    for (const wrap of [false, true]) {
+      for (const size of [5, 7, 9]) {
+        for (const lockCount of [0, lockTileCount(size)]) {
+          const rng = mulberry32(size * 606 + lockCount + (wrap ? 3 : 0));
+          for (let t = 0; t < 30; t++) {
+            const p = createPuzzle(size, rng, wrap, { lockCount });
+            const solved = evaluate(size, { ...p, rot: p.rot.map(() => 0) }, wrap);
+            expect(solved.solved).toBe(true);
+            expect(solved.litLights).toBe(solved.totalLights);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("制限値の計算（純粋関数）", () => {
+  it("timeLimitSeconds はタイル数×4秒", () => {
+    expect(timeLimitSeconds(5)).toBe(100);
+    expect(timeLimitSeconds(7)).toBe(196);
+    expect(timeLimitSeconds(9)).toBe(324);
+  });
+  it("moveLimitFor は最短手数＋余裕（50%か最低10手）で到達可能", () => {
+    expect(moveLimitFor(0)).toBe(10);
+    expect(moveLimitFor(10)).toBe(20); // 10 + max(10, 5)
+    expect(moveLimitFor(100)).toBe(150); // 100 + 50
+    // 実際の生成盤面でも上限は最短手数以上
+    const rng = mulberry32(8);
+    for (let t = 0; t < 50; t++) {
+      const p = createPuzzle(7, rng);
+      const mm = minMovesToSolve(p);
+      expect(moveLimitFor(mm)).toBeGreaterThanOrEqual(mm);
+    }
+  });
+  it("minMovesToSolve は回転を戻すタップ数の合計（ロックは0）", () => {
+    const p = { base: [1, 3, 7, 5], rot: [0, 1, 2, 3], source: 0, locked: [false, false, true, false] };
+    // (4-0)%4 + (4-1)%4 + 0(ロック) + (4-3)%4 = 0+3+0+1
+    expect(minMovesToSolve(p)).toBe(4);
+  });
+  it("失敗判定: isTimeUp / isMovesExceeded", () => {
+    expect(isTimeUp(99, 100)).toBe(false);
+    expect(isTimeUp(100, 100)).toBe(true);
+    expect(isMovesExceeded(10, 10)).toBe(false);
+    expect(isMovesExceeded(11, 10)).toBe(true);
+  });
+  it("ルールは4種で、記録キーは通常のみ従来キーと一致する", () => {
+    expect(CIRCUIT_RULES.map((r) => r.id)).toEqual(["normal", "time", "moves", "lock"]);
+    expect(circuitRuleStatsKey(7, false, "normal")).toBe("7");
+    expect(circuitRuleStatsKey(7, true, "normal")).toBe("7w");
+    expect(circuitRuleStatsKey(7, false, "time")).toBe("7-time");
+    expect(circuitRuleStatsKey(7, true, "moves")).toBe("7w-moves");
+    expect(circuitRuleStatsKey(9, false, "lock")).toBe("9-lock");
   });
 });
 

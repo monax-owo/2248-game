@@ -1,5 +1,5 @@
 // ゲームロジック（元コードから逐語移植。アルゴリズムは変更していない）
-import { settings, state } from "./state.js";
+import { settings, state, persistBest } from "./state.js";
 import type { ChainPoint } from "./state.js";
 import { buildBoard, renderTiles, renderStats, updateChainUI, showOverlay, hideOverlay } from "./ui.js";
 import { beep } from "./audio.js";
@@ -106,7 +106,7 @@ export function commitChain(): void {
   state.grid[last.r][last.c] = resExp;
   state.score += valueOf(resExp);
   state.moves++;
-  if (state.score > state.best) state.best = state.score;
+  if (state.score > state.best) { state.best = state.score; persistBest(state.best); }
 
   // 重力＋新規タイル補充
   var spawned: Record<string, boolean> = {};

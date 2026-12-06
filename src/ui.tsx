@@ -5,7 +5,7 @@
 // ゲーム状態そのものは state.ts のモジュールレベルで保持されるため、
 // 画面遷移でコンポーネントが破棄されても盤面は保持される。
 import { createSignal, createMemo, For, Repeat } from "solid-js";
-import { settings, state, boardEl, wrapEl, polylineEl } from "./state.js";
+import { settings, state, boardEl, wrapEl, polylineEl, persistSettings } from "./state.js";
 import type { AnimInfo, ChainPoint, SettingDef, SettingOption, SettingValue } from "./state.js";
 import { valueOf, resultExpFor, chainSum, newGame } from "./engine.js";
 import { tileCenter, invalidateMetrics } from "./geometry.js";
@@ -221,6 +221,7 @@ export function applyFxClasses(): void {
 }
 
 export function onSettingChanged(s: SettingDef): void {
+  persistSettings();
   if (s.key === "theme") {
     applyTheme();
     renderTiles(null);

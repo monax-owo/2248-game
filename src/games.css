@@ -91,6 +91,11 @@
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
+  /* 共通CSSの button { min-height: var(--touch-min) } (36px) を打ち消す。
+     これが効くと aspect-ratio と組み合わさってタイルが列幅を超えた
+     36px 固定になり、9×9 では盤面が正方形に収まらず下段が崩れる */
+  min-height: 0;
+  min-width: 0;
 }
 .circuit-tile-inner {
   position: absolute;
@@ -102,13 +107,11 @@
   .circuit-tile-inner { transition: none; }
 }
 .circuit-tile svg { display: block; width: 100%; height: 100%; }
+/* 導線は通電しても光らない（常に一色）。光るのはライトの丸だけ */
 .circuit-tile .wire-under {
   stroke: transparent;
   fill: none;
   stroke-linecap: round;
-}
-.circuit-tile.on .wire-under {
-  stroke: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .circuit-tile .wire {
   stroke: var(--ink-soft);
@@ -117,8 +120,19 @@
   opacity: 0.55;
 }
 .circuit-tile .node { fill: var(--ink-soft); opacity: 0.55; }
-.circuit-tile.on .wire { stroke: var(--accent); opacity: 1; }
-.circuit-tile.on .node { fill: var(--accent); opacity: 1; }
+/* ライト（丸マーカー）: 未点灯は輪郭だけ、点灯時は色＋発光 */
+.circuit-tile .light-dot {
+  fill: var(--surface);
+  stroke: var(--ink-soft);
+  stroke-width: 3.5;
+  opacity: 0.85;
+}
+.circuit-tile.lit .light-dot {
+  fill: var(--accent);
+  stroke: var(--accent);
+  opacity: 1;
+  filter: drop-shadow(0 0 4px var(--accent)) drop-shadow(0 0 9px var(--accent));
+}
 .circuit-tile .core { fill: var(--ink-soft); }
 .circuit-tile.on .core { fill: var(--circuit-source); }
 .circuit-tile .core-ring {
@@ -128,6 +142,38 @@
   opacity: 0;
 }
 .circuit-tile.on .core-ring { opacity: 0.45; }
+/* ライト進捗（例: 3 / 24 lit） */
+.circuit-progress {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+/* ロックタイル: 地の色と枠で区別し、右上に鍵バッジを出す */
+.circuit-tile.locked {
+  background: var(--surface-2);
+  border-style: dashed;
+  cursor: default;
+}
+.circuit-lock {
+  position: absolute;
+  top: 4%;
+  right: 4%;
+  width: 34%;
+  height: 34%;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  padding: 4%;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.circuit-lock svg { fill: currentColor; display: block; }
+/* 失敗バナー（時間切れ・手数オーバー） */
+.circuit-fail { background: var(--surface-2); border-color: var(--line); }
 
 /* ==========================================================
    テトリス
@@ -1515,6 +1561,7 @@
 .sol-board {
   --sol-red: #c8404f;
   --sol-card-w: 1fr;
+  width: 100%;
   max-width: 600px;
   margin: 0 auto;
 }

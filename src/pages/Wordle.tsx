@@ -42,10 +42,9 @@ export default function Wordle() {
     setMessage("");
   }
 
-  function finish(won: boolean): void {
+  function finish(won: boolean, used: number): void {
     const id = diff().id;
     const prev = records()[id] ?? { plays: 0, wins: 0, bestGuesses: null };
-    const used = guesses().length;
     const next: WdBest = {
       plays: prev.plays + 1,
       wins: prev.wins + (won ? 1 : 0),
@@ -86,16 +85,17 @@ export default function Wordle() {
       return;
     }
     const m = evaluateGuess(answer(), word);
-    setGuesses([...guesses(), word]);
+    const nextGuesses = [...guesses(), word];
+    setGuesses(nextGuesses);
     setMarks([...marks(), m]);
     setKeyState(mergeKeyState(keyState(), word, m));
     setCurrent("");
     if (isWin(m)) {
       setPhase("won");
-      finish(true);
-    } else if (guesses().length >= WD_MAX_GUESSES) {
+      finish(true, nextGuesses.length);
+    } else if (nextGuesses.length >= WD_MAX_GUESSES) {
       setPhase("lost");
-      finish(false);
+      finish(false, nextGuesses.length);
     }
   }
 

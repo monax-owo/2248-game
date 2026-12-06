@@ -53,7 +53,8 @@ export default function Memory() {
     const next = [...open(), i];
     setOpen(next);
     if (next.length < 2) return;
-    setMoves(moves() + 1);
+    const nextMoves = moves() + 1;
+    setMoves(nextMoves);
     const [a, b] = next;
     if (isPair(deck()[a], deck()[b])) {
       const m = new Set(matched());
@@ -64,7 +65,7 @@ export default function Memory() {
         stopTimer();
         const id = diff().id;
         const cur = bests()[id];
-        const entry = { moves: moves(), seconds: seconds() };
+        const entry = { moves: nextMoves, seconds: seconds() };
         if (!cur || entry.moves < cur.moves || (entry.moves === cur.moves && entry.seconds < cur.seconds)) {
           const all = { ...bests(), [id]: entry };
           setBests(all);

@@ -4,7 +4,7 @@ import { For, Show } from "solid-js";
 import { url } from "../link.js";
 import { SETTINGS, settings } from "../state.js";
 import type { SettingDef, SettingValue } from "../state.js";
-import { onSettingChanged, optionLabel, optionValue } from "../ui.js";
+import { onSettingChanged, optionLabel, optionValue, applyTheme, applyFxClasses } from "../ui.js";
 import { newGame } from "../engine.js";
 
 function SettingRow(props: { def: SettingDef }) {
@@ -57,6 +57,9 @@ function SettingRow(props: { def: SettingDef }) {
 }
 
 export default function Settings2248() {
+  // 永続化された設定（テーマ・発光）を設定画面でも即時反映する
+  applyTheme();
+  applyFxClasses();
   return (
     <main class="page">
       <header class="game-head">

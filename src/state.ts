@@ -160,12 +160,46 @@ export const SETTINGS: SettingDef[] = [
 ];
 
 /* ==========================================================
-   設定ストア（メモリ内のみ保持）
+   設定ストア（localStorage に永続化）
    ========================================================== */
+const SETTINGS_KEY = "hub.2248.settings";
+const BEST_KEY = "hub.2248.best";
+
 export const settings = {} as Settings;
 SETTINGS.forEach(function (s) {
   (settings as unknown as Record<string, SettingValue>)[s.key] = s.defaultValue;
 });
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null") as Record<string, SettingValue> | null;
+  if (saved) {
+    SETTINGS.forEach(function (s) {
+      if (s.key in saved) {
+        (settings as unknown as Record<string, SettingValue>)[s.key] = saved[s.key];
+      }
+    });
+  }
+} catch { /* 保存値が壊れていれば既定値のまま */ }
+
+export function persistSettings(): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch { /* 保存できなくてもゲームは続行できる */ }
+}
+
+export function persistBest(best: number): void {
+  try {
+    localStorage.setItem(BEST_KEY, JSON.stringify(best));
+  } catch { /* 同上 */ }
+}
+
+function loadBest(): number {
+  try {
+    const v = JSON.parse(localStorage.getItem(BEST_KEY) ?? "0") as number;
+    return typeof v === "number" && v > 0 ? v : 0;
+  } catch {
+    return 0;
+  }
+}
 
 /* ==========================================================
    ゲーム状態
@@ -174,7 +208,7 @@ SETTINGS.forEach(function (s) {
 export const state: GameState = {
   grid: [],
   score: 0,
-  best: 0,
+  best: loadBest(),
   moves: 0,
   undoLeft: 0,
   history: [],     // アンドゥ用スナップショット
