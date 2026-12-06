@@ -119,17 +119,12 @@
   stroke-linecap: round;
   opacity: 0.55;
 }
-.circuit-tile .node { fill: var(--ink-soft); opacity: 0.55; }
 /* 通電した線は「薄く」だけ光る: ほんのり色づき＋弱いシャドウに留め、
    はっきり光る丸ライトと同格に見えないようにする */
 .circuit-tile.on .wire {
   stroke: color-mix(in srgb, var(--accent) 55%, var(--ink-soft));
   opacity: 0.85;
   filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 40%, transparent));
-}
-.circuit-tile.on .node {
-  fill: color-mix(in srgb, var(--accent) 55%, var(--ink-soft));
-  opacity: 0.85;
 }
 /* ライト（丸マーカー）: 未点灯は輪郭だけ、点灯時は色＋発光 */
 .circuit-tile .light-dot {
@@ -165,9 +160,10 @@
   filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 40%, transparent));
   stroke-width: 9px;
 }
-/* 電源マス: 発光はさせず、電源と分かる静的な見た目（オレンジの丸＋輪）だけ */
-.circuit-tile .core { fill: var(--circuit-source); }
-.circuit-tile .core-ring {
+/* 電源マス: 発光はさせず、電源と分かる静的な見た目だけ。
+   丸は使わず、四角い枠（.core-frame）＋四角い地（.core-box）＋稲妻グリフで表す */
+.circuit-tile .core-box { fill: var(--circuit-source); }
+.circuit-tile .core-frame {
   fill: none;
   stroke: var(--circuit-source);
   stroke-width: 3;

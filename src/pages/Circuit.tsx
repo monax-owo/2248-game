@@ -45,7 +45,9 @@ function tileSvgString(mask: number, isSource: boolean, isLight: boolean): strin
         '<path class="wire-under" d="' + dd + '" stroke-width="17"/>' +
         '<path class="wire" d="' + dd + '" stroke-width="9"/>';
     });
-    if (!isLight) paths += '<circle class="node" cx="50" cy="50" r="7.5"/>';
+    /* 中心の丸（node）は置かない。導線は中心で突き合わせ、丸みは
+       stroke-linecap: round の重なりで自然に繋がる。盤面で丸が残るのは
+       末端ライトの .light-dot だけ */
   }
   if (isLight) {
     if (dirs.length <= 1) {
@@ -57,9 +59,11 @@ function tileSvgString(mask: number, isSource: boolean, isLight: boolean): strin
     }
   }
   if (isSource) {
+    /* 電源マスも丸は使わない。四角い枠（.core-frame）＋四角い地（.core-box）に
+       稲妻グリフを重ねて電源と分かるようにする */
     paths +=
-      '<circle class="core-ring" cx="50" cy="50" r="16"/>' +
-      '<circle class="core" cx="50" cy="50" r="11"/>' +
+      '<rect class="core-frame" x="29" y="29" width="42" height="42" rx="11"/>' +
+      '<rect class="core-box" x="36" y="36" width="28" height="28" rx="7"/>' +
       '<path d="M52.5 41 L45.5 51 h4.5 L47.5 59 L55 48.5 h-4.6 z" fill="#fff"/>';
   }
   return '<svg viewBox="0 0 100 100" aria-hidden="true">' + paths + "</svg>";
@@ -227,7 +231,7 @@ export default function Circuit() {
       </nav>
 
       <p class="settings-note">
-        タイルをタップすると90°回転します。電源（オレンジの丸）から電気が届いたタイルのライトが点灯します。全タイルに通電し、余った端子が無い状態にそろえればクリアです。
+        タイルをタップすると90°回転します。電源（オレンジの四角）から電気が届いたタイルのライトが点灯します。全タイルに通電し、余った端子が無い状態にそろえればクリアです。
       </p>
 
       <div class="toolbar">
