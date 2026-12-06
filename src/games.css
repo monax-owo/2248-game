@@ -91,6 +91,11 @@
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
+  /* 共通CSSの button { min-height: var(--touch-min) } (36px) を打ち消す。
+     これが効くと aspect-ratio と組み合わさってタイルが列幅を超えた
+     36px 固定になり、9×9 では盤面が正方形に収まらず下段が崩れる */
+  min-height: 0;
+  min-width: 0;
 }
 .circuit-tile-inner {
   position: absolute;
