@@ -20,10 +20,11 @@ const EDGE: Record<number, [number, number]> = { 0: [50, 2], 1: [98, 50], 2: [50
    線は形状・状態によらず .wire ただ1種類だけ。太さ・色・光り方は
    games.css の .wire 単一ルールで決まる（属性での個別指定はしない）。
    ライトタイルの表示: 末端（端子1つ）は中心の丸マーカー（.light-dot）が点灯する。
-   L字・T字など端子2つ以上のライトは、未点灯時に線の色だけを変えて
-   判別できるようにする（.wire--light。太さは通常の線と変えない）。
-   以前は判別用に太いパス（.light-shape 13px）を重ねていたが、線が太く
-   見え、中心で重なって丸状の膨らみにもなっていたため廃止した。
+   L字・T字など端子2つ以上のライトは、点灯したときにだけ他の通電線と
+   同じ色づきで現れる。未通電時の線は、ライトかどうかで色・濃さを一切
+   変えない（初期状態で色が違うマスがあると、通電と誤認されるため）。
+   以前は未点灯判別用に太いパス（.light-shape 13px）や色違いの線
+   （.wire--light）を試したが、いずれも廃止した。
    配線はタイルごとに必ず1本の path で描く。「中心→各端子」のセグメントを
    別々の path 要素で描くと、半透明ストロークが中心で重なり、濃い点・
    膨らみに見える（T字・十字で顕著）ため、全端子を中心経由で結ぶ単一の
@@ -35,7 +36,7 @@ function tileSvgString(mask: number, isSource: boolean, isLight: boolean): strin
   const isCurve =
     dirs.length === 2 &&
     ((dirs[0] + 1) % 4 === dirs[1] || (dirs[1] + 1) % 4 === dirs[0]);
-  const wireClass = isLight && dirs.length >= 2 ? "wire wire--light" : "wire";
+  const wireClass = "wire";
   let paths = "";
   if (dirs.length === 1) {
     /* 末端タイル: 中心から端子側の縁へ1本。丸（ライト）は中心に描く */
