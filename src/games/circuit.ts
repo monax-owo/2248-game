@@ -1,10 +1,15 @@
-// Circuit ロジック（パズルハブ版から移植。UI 非依存の純粋モジュール）
+// Circuit ロジック（UI 非依存の純粋モジュール）
 // ルール: 配線ピースを持つタイルを90°回転させ、電源から全タイルに通電し、
 // 余った端子が無ければクリア。
 // 生成: 盤面に全域木（ネットワーク）を引いてピース形を決め、各タイルを
 // ランダム回転させるので、必ず解が存在する（全タイル回転0が解）。
 // モード: 通常（盤面の縁で止まる）とラップ（上下左右がトーラス状に
 // 繋がる。生成・判定とも隣接を剰余で扱う）がある。
+// 通常モードの生成は、次数上限（最大3）＋T字数上限付きのフロンティア
+// 成長で木を作り、論理ソルバーで測った「推論だけで確定できる割合」が
+// 難易度の目標ティアに近づくよう、辺の付け替え変異の山登りで調整する
+// 方式（詳細は generateNetworkNormal のコメント参照）。電源は盤面中央。
+// ラップモードの生成は従来の重み付き Prim 法のまま。
 
 /* 方向: 0=北 1=東 2=南 3=西。接続は4bitマスクで表す。 */
 export const DIRS = [
@@ -58,14 +63,12 @@ export function isStraightMask(mask: number): boolean {
 
 /* 全域木をランダム生成し、各セルの「正解の接続マスク」を返す。
    wrap のときはトーラス上の全域木（辺が縁をまたいでよい）になる。
-   生成は重み付きランダム化 Prim 法: フロンティアのセルを一様に選び、
-   接続先の木側セルは「次数が高いほど選ばれやすい」重みで選ぶため、
-   分岐（T字・十字）と末端の多い、密度の高い木になる。さらに、
-   葉をまっすぐ伸ばす接続（直線化する接続）は重みを下げ、
-   長い直線ランや単調な蛇行を抑える。旧方式（DFS 系の深さ優先）
-   と比べ T字割合・末端数ともに大きく増える（計測値はテストと
-   変更履歴を参照）。 */
-export function generateNetwork(size: number, rng: Rng = Math.random, wrap = false): number[] {
+   ラップ用: 重み付きランダム化 Prim 法。フロンティアのセルを一様に
+   選び、接続先の木側セルは「次数が高いほど選ばれやすい」重みで選ぶ
+   ため、分岐（T字・十字）と末端の多い、密度の高い木になる。さらに、
+   葉をまっすぐ伸ばす接続（直線化する接続）は重みを下げ、長い直線
+   ランや単調な蛇行を抑える。 */
+function generateNetworkPrim(size: number, rng: Rng, wrap: boolean): number[] {
   const total = size * size;
   const mask = new Array<number>(total).fill(0);
   const inTree = new Array<boolean>(total).fill(false);
@@ -127,6 +130,258 @@ export function generateNetwork(size: number, rng: Rng = Math.random, wrap = fal
   return mask;
 }
 
+/* ---------- 通常モード生成（フロンティア成長＋論理ソルバー＋山登り） ---------- */
+
+/* 盤面中央セルのインデックス（盤面サイズは奇数前提） */
+function centerIndex(size: number): number {
+  return (size >> 1) * size + (size >> 1);
+}
+
+/* T字（次数3）セルの上限: 全セル数に対する割合で難易度別に決める */
+const T_JUNCTION_RATIO: Record<number, number> = { 5: 0.2, 7: 0.22, 9: 0.25 };
+export function tJunctionCap(size: number): number {
+  const ratio = T_JUNCTION_RATIO[size] ?? 0.25;
+  return Math.floor(size * size * ratio);
+}
+
+/* フロンティア成長: 中央セルから木を育てる。次数は最大3（十字なし）、
+   次数3セルの数は tCap 以下に抑える。行き詰まったら null を返す
+   （呼び出し側で再試行する）。接続候補は一様ランダムに選ぶ */
+function growTreeCapped(size: number, rng: Rng, tCap: number): number[] | null {
+  const total = size * size;
+  const mask = new Array<number>(total).fill(0);
+  const inTree = new Array<boolean>(total).fill(false);
+  inTree[centerIndex(size)] = true;
+  let inCount = 1;
+  let tCount = 0;
+  while (inCount < total) {
+    const cands: { f: number; t: number; d: number }[] = [];
+    for (let f = 0; f < total; f++) {
+      if (inTree[f]) continue;
+      const fx = f % size, fy = Math.floor(f / size);
+      for (let d = 0; d < 4; d++) {
+        const nx = fx + DIRS[d].dx, ny = fy + DIRS[d].dy;
+        if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+        const t = ny * size + nx;
+        if (!inTree[t]) continue;
+        const degT = popcount(mask[t]);
+        if (degT >= 3) continue; // 次数上限3
+        if (degT === 2 && tCount >= tCap) continue; // 接続するとT字が増える
+        cands.push({ f, t, d });
+      }
+    }
+    if (!cands.length) return null;
+    const c = cands[Math.floor(rng() * cands.length)];
+    mask[c.f] |= DIRS[c.d].bit;
+    mask[c.t] |= DIRS[opp(c.d)].bit;
+    if (popcount(mask[c.t]) === 3) tCount++;
+    inTree[c.f] = true;
+    inCount++;
+  }
+  return mask;
+}
+
+/* 論理ソルバー: 回転が未知の盤面に対し、局所制約の伝播だけで各タイルの
+   向きがどこまで確定できるかを測り、確定したセルの割合（0〜1）を返す。
+   使う制約は2つだけ: (1) 盤端では盤外方向に端子を出せない、
+   (2) 隣り合うセル同士で端子の有無が一致しなければならない。
+   各セルについて「ありうる向きの集合」を持ち、ある方向の端子の有無が
+   全候補で一致したら、その情報を隣接セルの候補の絞り込みに使う。
+   これを変化がなくなるまで繰り返す。正解の向きはどの制約でも除外
+   されない（健全な推論のみ）ので、解のある盤面で候補が空になることは
+   ない。接続性（電源から届くか）は使わない純粋な局所推論。 */
+export function logicDeterminedRatio(base: number[], size: number): number {
+  const total = size * size;
+  const cands: Set<number>[] = base.map((m) => {
+    const s = new Set<number>();
+    for (let r = 0; r < 4; r++) s.add(rotMask(m, r));
+    return s;
+  });
+  const filterCell = (i: number, keep: (m: number) => boolean): boolean => {
+    let changed = false;
+    for (const m of [...cands[i]]) {
+      if (!keep(m)) { cands[i].delete(m); changed = true; }
+    }
+    return changed;
+  };
+  /* (1) 盤端制約 */
+  for (let i = 0; i < total; i++) {
+    const x = i % size, y = Math.floor(i / size);
+    for (let d = 0; d < 4; d++) {
+      const nx = x + DIRS[d].dx, ny = y + DIRS[d].dy;
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size) {
+        filterCell(i, (m) => !(m & DIRS[d].bit));
+      }
+    }
+  }
+  /* (2) 隣接整合の伝播 */
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let i = 0; i < total; i++) {
+      if (cands[i].size === 0) continue;
+      const x = i % size, y = Math.floor(i / size);
+      for (let d = 0; d < 4; d++) {
+        const nx = x + DIRS[d].dx, ny = y + DIRS[d].dy;
+        if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+        const ni = ny * size + nx;
+        let all = true, none = true;
+        for (const m of cands[i]) {
+          if (m & DIRS[d].bit) none = false; else all = false;
+        }
+        if (!all && !none) continue;
+        const need = all ? 1 : 0;
+        if (filterCell(ni, (m) => ((m & DIRS[opp(d)].bit) ? 1 : 0) === need)) changed = true;
+      }
+    }
+  }
+  let determined = 0;
+  for (const s of cands) if (s.size === 1) determined++;
+  return determined / total;
+}
+
+/* 難易度ティア: 論理ソルバーで確定できる割合の目標。
+   かんたん（5×5）は推論でほぼ解ける、ふつう（7×7）は中程度、
+   むずかしい（9×9）は推論だけでは解き切れない割合が高い */
+const LOGIC_TARGET: Record<number, number> = { 5: 1.0, 7: 0.7, 9: 0.45 };
+export function logicTargetRatio(size: number): number {
+  return LOGIC_TARGET[size] ?? 0.7;
+}
+const LOGIC_TOLERANCE: Record<number, number> = { 5: 0.001, 7: 0.04, 9: 0.04 };
+const CLIMB_ITER_CAP: Record<number, number> = { 5: 400, 7: 1500, 9: 1500 };
+const CLIMB_STALL_LIMIT = 60; // 連続不採用がこの回数に達したら多様化ジャンプ
+
+function countTJunctions(mask: number[]): number {
+  let n = 0;
+  for (const m of mask) if (popcount(m) === 3) n++;
+  return n;
+}
+
+function dirBetween(size: number, u: number, v: number): number {
+  const ux = u % size, uy = Math.floor(u / size);
+  const vx = v % size, vy = Math.floor(v / size);
+  for (let d = 0; d < 4; d++) {
+    if (ux + DIRS[d].dx === vx && uy + DIRS[d].dy === vy) return d;
+  }
+  return -1;
+}
+
+/* 辺の付け替え変異: ランダムな辺を1つ外すと木が2成分に分かれるので、
+   成分間を繋ぐ別の辺を1つ足して木に戻す。次数上限3とT字上限を守る
+   変異だけを許す。付け替え先が無ければ null */
+function mutateTreeOnce(base: number[], size: number, rng: Rng, tCap: number): number[] | null {
+  const total = size * size;
+  const edges: [number, number][] = [];
+  for (let i = 0; i < total; i++) {
+    const x = i % size, y = Math.floor(i / size);
+    for (const d of [1, 2]) { // 東・南だけ見て各辺を一度だけ数える
+      if (!(base[i] & DIRS[d].bit)) continue;
+      edges.push([i, (y + DIRS[d].dy) * size + (x + DIRS[d].dx)]);
+    }
+  }
+  if (!edges.length) return null;
+  const [u, v] = edges[Math.floor(rng() * edges.length)];
+  /* 辺 (u,v) を除いた u 側の成分と、除去後の次数 */
+  const degAfter = base.map((m, i) => popcount(m) - (i === u || i === v ? 1 : 0));
+  const comp = new Set<number>([u]);
+  const stack = [u];
+  while (stack.length) {
+    const cur = stack.pop()!;
+    const cx = cur % size, cy = Math.floor(cur / size);
+    for (let d = 0; d < 4; d++) {
+      if (!(base[cur] & DIRS[d].bit)) continue;
+      const ni = (cy + DIRS[d].dy) * size + (cx + DIRS[d].dx);
+      if ((cur === u && ni === v) || (cur === v && ni === u)) continue;
+      if (!comp.has(ni)) { comp.add(ni); stack.push(ni); }
+    }
+  }
+  if (comp.size === total) return null; // 木の辺は必ず橋なので起きないはず
+  /* 除去時点のT字数（u・v の次数変化を反映） */
+  let tNow = countTJunctions(base);
+  for (const i of [u, v]) {
+    if (popcount(base[i]) === 3) tNow--;
+    if (degAfter[i] === 3) tNow++;
+  }
+  const cands: { a: number; b: number; d: number }[] = [];
+  for (const a of comp) {
+    const ax = a % size, ay = Math.floor(a / size);
+    for (let d = 0; d < 4; d++) {
+      const nx = ax + DIRS[d].dx, ny = ay + DIRS[d].dy;
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+      const b = ny * size + nx;
+      if (comp.has(b)) continue;
+      if (a === u && b === v) continue; // 元の辺そのものは付け替えにならない
+      if (degAfter[a] >= 3 || degAfter[b] >= 3) continue;
+      let tAdd = 0;
+      if (degAfter[a] === 2) tAdd++;
+      if (degAfter[b] === 2) tAdd++;
+      if (tNow + tAdd > tCap) continue;
+      cands.push({ a, b, d });
+    }
+  }
+  if (!cands.length) return null;
+  const c = cands[Math.floor(rng() * cands.length)];
+  const next = base.slice();
+  const duv = dirBetween(size, u, v);
+  next[u] &= ~DIRS[duv].bit;
+  next[v] &= ~DIRS[opp(duv)].bit;
+  next[c.a] |= DIRS[c.d].bit;
+  next[c.b] |= DIRS[opp(c.d)].bit;
+  return next;
+}
+
+/* 通常モードの生成本体: フロンティア成長で木を作り、論理ソルバーの
+   確定割合が難易度ティアに近づくよう辺の付け替え変異で山登りする。
+   採用条件は「目標との距離が縮む変異のみ」。連続不採用が続いたら
+   無条件変異を数回まとめて適用する多様化ジャンプで停滞を抜ける
+   （ジャンプ先が現状より大きく悪化する場合は受け入れない）。
+   反復上限に達したら、その時点の最良（＝現在値）を返すフォールバック */
+export function generateNetworkNormal(size: number, rng: Rng = Math.random): number[] {
+  const tCap = tJunctionCap(size);
+  let grown: number[] | null = null;
+  for (let att = 0; att < 100 && !grown; att++) grown = growTreeCapped(size, rng, tCap);
+  if (!grown) {
+    /* 成長が繰り返し行き詰まる場合の保険: T字上限を外して再試行し、
+       それでも駄目ならラップと共通の Prim 法（可解性は保たれる） */
+    for (let att = 0; att < 100 && !grown; att++) grown = growTreeCapped(size, rng, size * size);
+    if (!grown) return generateNetworkPrim(size, rng, false);
+  }
+  let base: number[] = grown;
+  const target = logicTargetRatio(size);
+  const tol = LOGIC_TOLERANCE[size] ?? 0.04;
+  const iterCap = CLIMB_ITER_CAP[size] ?? 1000;
+  let score = logicDeterminedRatio(base, size);
+  let dist = Math.abs(score - target);
+  let stall = 0;
+  for (let it = 0; it < iterCap && dist > tol; it++) {
+    const mutated = mutateTreeOnce(base, size, rng, tCap);
+    if (!mutated) continue;
+    const s2 = logicDeterminedRatio(mutated, size);
+    const d2 = Math.abs(s2 - target);
+    if (d2 < dist) {
+      base = mutated; score = s2; dist = d2; stall = 0;
+    } else if (++stall >= CLIMB_STALL_LIMIT) {
+      let jumped: number[] = base;
+      for (let k = 0; k < 3; k++) {
+        const m2 = mutateTreeOnce(jumped, size, rng, tCap);
+        if (m2) jumped = m2;
+      }
+      const sj = logicDeterminedRatio(jumped, size);
+      const dj = Math.abs(sj - target);
+      if (dj < dist + 0.15) { base = jumped; score = sj; dist = dj; }
+      stall = 0;
+    }
+  }
+  return base;
+}
+
+/* 全域木を生成して各セルの「正解の接続マスク」を返す。
+   通常モードは新方式（generateNetworkNormal）、ラップは Prim 法 */
+export function generateNetwork(size: number, rng: Rng = Math.random, wrap = false): number[] {
+  if (wrap) return generateNetworkPrim(size, rng, true);
+  return generateNetworkNormal(size, rng);
+}
+
 /* ライト割り当て: 末端（次数1）と分岐（次数3・4）は常にライト。
    角（次数2の L字）は盤面サイズで決まる確率でライトにする
    （大きい盤面ほど密度が上がる）。直線（次数2）はライトにしない。
@@ -180,12 +435,18 @@ export function createPuzzle(
   opts: CreatePuzzleOptions = {}
 ): CircuitPuzzle {
   const base = generateNetwork(size, rng, wrap);
-  /* 電源は端子（葉）セルのどれか */
-  const leaves: number[] = [];
-  for (let i = 0; i < base.length; i++) {
-    if (popcount(base[i]) === 1) leaves.push(i);
+  let source: number;
+  if (wrap) {
+    /* ラップ: 電源は端子（葉）セルのどれか（従来どおり） */
+    const leaves: number[] = [];
+    for (let i = 0; i < base.length; i++) {
+      if (popcount(base[i]) === 1) leaves.push(i);
+    }
+    source = leaves[Math.floor(rng() * leaves.length)];
+  } else {
+    /* 通常: 電源は盤面中央に固定（中央セルの次数は1〜3のいずれもありうる） */
+    source = centerIndex(size);
   }
-  const source = leaves[Math.floor(rng() * leaves.length)];
   const rot = base.map(() => Math.floor(rng() * 4));
   const lights = assignLights(base, size, rng, opts.ltLights ?? true);
   const locked = new Array<boolean>(base.length).fill(false);

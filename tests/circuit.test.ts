@@ -2,11 +2,12 @@
 // 生成（全域木）・クリア判定・難易度の盤面サイズ差分を検証する。
 import { describe, it, expect } from "vitest";
 import {
-  generateNetwork, createPuzzle, evaluate, rotMask, popcount, opp, DIRS,
+  generateNetwork, generateNetworkNormal, createPuzzle, evaluate, rotMask, popcount, opp, DIRS,
   CIRCUIT_DIFFICULTIES, CIRCUIT_MODES, CIRCUIT_RULES, circuitStatsKey, neighborCoord,
   tapRotationKeyframes, assignLights, isStraightMask, cornerLightProbability,
   lockTileCount, minMovesToSolve, circuitRuleStatsKey, timeLimitSeconds,
-  moveLimitFor, isTimeUp, isMovesExceeded,
+  moveLimitFor, isTimeUp, isMovesExceeded, logicDeterminedRatio, logicTargetRatio,
+  tJunctionCap,
 } from "../src/games/circuit.js";
 
 function mulberry32(seed: number): () => number {
@@ -39,10 +40,10 @@ describe("rotMask / opp", () => {
 });
 
 describe("generateNetwork", () => {
-  it("全域木: 辺の数 = セル数-1、相互接続が対称、全セルに端子がある（各サイズ100試行）", () => {
+  it("全域木: 辺の数 = セル数-1、相互接続が対称、全セルに端子がある（各サイズ50試行）", () => {
     for (const size of [5, 7, 9]) {
       const rng = mulberry32(size * 1000);
-      for (let trial = 0; trial < 100; trial++) {
+      for (let trial = 0; trial < 50; trial++) {
         const mask = generateNetwork(size, rng);
         const total = size * size;
         expect(mask.length).toBe(total);
@@ -66,17 +67,17 @@ describe("generateNetwork", () => {
         expect(bitSum / 2).toBe(total - 1); // 木の辺数
       }
     }
-  });
+  }, 60000);
 });
 
 describe("createPuzzle / evaluate", () => {
-  it("解が存在し（全回転0でクリア）、初期状態はクリアでない（各サイズ100試行）", () => {
+  it("解が存在し（全回転0でクリア）、初期状態はクリアでない（各サイズ50試行）", () => {
     for (const size of [5, 7, 9]) {
       const rng = mulberry32(size * 77 + 5);
-      for (let trial = 0; trial < 100; trial++) {
+      for (let trial = 0; trial < 50; trial++) {
         const p = createPuzzle(size, rng);
-        // 電源は葉（端子1つ）
-        expect(popcount(p.base[p.source])).toBe(1);
+        // 電源は盤面中央に固定（通常モード）
+        expect(p.source).toBe((size >> 1) * size + (size >> 1));
         // 初期状態は未クリア
         expect(evaluate(size, p).solved).toBe(false);
         // 回転をすべて0に戻すとクリア（解の存在）
@@ -85,7 +86,7 @@ describe("createPuzzle / evaluate", () => {
         expect(solved.poweredCount).toBe(size * size);
       }
     }
-  });
+  }, 60000);
   it("クリア状態から非対称タイルを1つ回すとクリアでなくなる", () => {
     const rng = mulberry32(9);
     for (let trial = 0; trial < 100; trial++) {
@@ -250,12 +251,13 @@ describe("ラップモード: 継ぎ目の接続（手組み盤面）", () => {
   });
 });
 
-describe("生成改善: 分布の健全性（多数サンプルの緩い範囲指定）", () => {
-  it("T字割合とライト数が改善後の下限を満たす（各難易度×通常/ラップ）", () => {
+describe("生成: 分布の健全性（多数サンプルの緩い範囲指定）", () => {
+  it("T字割合とライト数が下限を満たす（各難易度×通常/ラップ）", () => {
     for (const wrap of [false, true]) {
       for (const size of [5, 7, 9]) {
         const rng = mulberry32(size * 4242 + (wrap ? 11 : 0));
-        const trials = 200;
+        // 通常モードの新生成は山登り分だけ重いので試行数を抑える
+        const trials = wrap ? 200 : 60;
         let tCount = 0, cells = 0, lightSum = 0, straightSum = 0;
         for (let t = 0; t < trials; t++) {
           const p = createPuzzle(size, rng, wrap);
@@ -269,11 +271,12 @@ describe("生成改善: 分布の健全性（多数サンプルの緩い範囲�
         }
         // 旧 DFS 生成では T字 ≈9.7%、ライト=葉のみ ≈12% だった
         expect(tCount / cells).toBeGreaterThan(0.14); // T字割合の下限
-        expect(lightSum / trials).toBeGreaterThan(size * size * 0.5); // ライト数の下限
+        // ライト数の下限: ラップ（Prim）は実測 ≈73%、通常（新方式）は実測 ≈54〜64%
+        expect(lightSum / trials).toBeGreaterThan(size * size * (wrap ? 0.5 : 0.45));
         expect(straightSum / cells).toBeLessThan(0.25); // 直線の抑制
       }
     }
-  });
+  }, 60000);
 });
 
 describe("ライト割り当て（L字・T字ライト）", () => {
@@ -304,7 +307,7 @@ describe("ライト割り当て（L字・T字ライト）", () => {
         expect(ratio).toBeLessThan(cornerLightProbability(size) + 0.12);
       }
     }
-  });
+  }, 60000);
   it("正解配置では全ライトが点灯する（各難易度×通常/ラップ）", () => {
     for (const wrap of [false, true]) {
       for (const size of [5, 7, 9]) {
@@ -318,7 +321,7 @@ describe("ライト割り当て（L字・T字ライト）", () => {
         }
       }
     }
-  });
+  }, 60000);
   it("assignLights は決定的に形だけから決まる（次数1・3・4）", () => {
     const base = [1, 5, 7, 15, 10, 3]; // 葉, 直線, T, 十字, 直線, 角
     const lights = assignLights(base, 5, mulberry32(1));
@@ -352,7 +355,7 @@ describe("ライト割り当て（L字・T字ライト）", () => {
         }
       }
     }
-  });
+  }, 60000);
   it("createPuzzle は ltLights=true（省略時含む）で分岐・角にもライトが付く", () => {
     for (const wrap of [false, true]) {
       for (const size of [5, 7, 9]) {
@@ -367,7 +370,7 @@ describe("ライト割り当て（L字・T字ライト）", () => {
         expect(branchLit).toBeGreaterThan(0);
       }
     }
-  });
+  }, 60000);
 });
 
 describe("ルールバリアント: 可解性とロックタイル", () => {
@@ -391,7 +394,7 @@ describe("ルールバリアント: 可解性とロックタイル", () => {
         }
       }
     }
-  });
+  }, 60000);
   it("全ルール前提×各難易度×通常/ラップで正解配置がクリアになる", () => {
     // ルールは生成への影響がロック有無だけなので、ロック有無の両方で担保する
     for (const wrap of [false, true]) {
@@ -407,7 +410,7 @@ describe("ルールバリアント: 可解性とロックタイル", () => {
         }
       }
     }
-  });
+  }, 60000);
 });
 
 describe("制限値の計算（純粋関数）", () => {
@@ -447,6 +450,83 @@ describe("制限値の計算（純粋関数）", () => {
     expect(circuitRuleStatsKey(7, true, "moves")).toBe("7w-moves");
     expect(circuitRuleStatsKey(9, false, "lock")).toBe("9-lock");
   });
+});
+
+describe("通常モード生成（フロンティア成長＋山登り）", () => {
+  it("次数は最大3（十字なし）、T字数は上限以下、電源は中央（各サイズ30試行）", () => {
+    for (const size of [5, 7, 9]) {
+      const rng = mulberry32(size * 8080 + 3);
+      for (let t = 0; t < 30; t++) {
+        const base = generateNetworkNormal(size, rng);
+        expect(base.length).toBe(size * size);
+        let tCount = 0;
+        for (const m of base) {
+          const pc = popcount(m);
+          expect(pc).toBeGreaterThanOrEqual(1);
+          expect(pc).toBeLessThanOrEqual(3); // 十字（次数4）は出ない
+          if (pc === 3) tCount++;
+        }
+        expect(tCount).toBeLessThanOrEqual(tJunctionCap(size));
+      }
+      // createPuzzle 経由でも電源は中央
+      const p = createPuzzle(size, mulberry32(size * 17 + 1));
+      expect(p.source).toBe((size >> 1) * size + (size >> 1));
+    }
+  }, 60000);
+  it("生成時間は実用範囲（9×9 の平均が1秒未満、最悪でも2秒未満）", () => {
+    const rng = mulberry32(20240);
+    const trials = 10;
+    let sum = 0, worst = 0;
+    for (let t = 0; t < trials; t++) {
+      const t0 = performance.now();
+      generateNetworkNormal(9, rng);
+      const dt = performance.now() - t0;
+      sum += dt;
+      worst = Math.max(worst, dt);
+    }
+    expect(sum / trials).toBeLessThan(1000);
+    expect(worst).toBeLessThan(2000);
+  }, 30000);
+});
+
+describe("論理ソルバー（logicDeterminedRatio）", () => {
+  it("推論で全確定できる手組み盤面は 1 になる", () => {
+    // 3×3: 中央が十字、上下がT字、他は葉の木。盤端と隣接整合だけで全て決まる
+    const tree3 = [2, 14, 8, 2, 15, 8, 2, 11, 8];
+    expect(logicDeterminedRatio(tree3, 3)).toBe(1);
+  });
+  it("推論だけでは解き切れない手組み盤面は 1 未満になる", () => {
+    // 全セルT字の 5×5: 対称性が高く、内部は向きが絞り切れない
+    const allT = new Array(25).fill(0b0111);
+    const ratio = logicDeterminedRatio(allT, 5);
+    expect(ratio).toBeGreaterThan(0);
+    expect(ratio).toBeLessThan(1);
+  });
+  it("生成盤面の確定割合は難易度ティアに寄る（かんたん≒1、むずかしいは低い）", () => {
+    // かんたん（5×5）: ほぼ完全に推論で解ける
+    const rngEasy = mulberry32(5151);
+    for (let t = 0; t < 10; t++) {
+      const base = generateNetworkNormal(5, rngEasy);
+      expect(logicDeterminedRatio(base, 5)).toBeGreaterThanOrEqual(0.99);
+    }
+    // ふつう（7×7）: 目標 0.7 の近傍（緩い範囲）
+    const rngNormal = mulberry32(7171);
+    let sumN = 0;
+    for (let t = 0; t < 10; t++) {
+      sumN += logicDeterminedRatio(generateNetworkNormal(7, rngNormal), 7);
+    }
+    expect(sumN / 10).toBeGreaterThan(logicTargetRatio(7) - 0.15);
+    expect(sumN / 10).toBeLessThan(logicTargetRatio(7) + 0.15);
+    // むずかしい（9×9）: 推論だけでは解き切れない割合が高い
+    const rngHard = mulberry32(9191);
+    let sumH = 0;
+    for (let t = 0; t < 10; t++) {
+      sumH += logicDeterminedRatio(generateNetworkNormal(9, rngHard), 9);
+    }
+    expect(sumH / 10).toBeGreaterThan(0.2);
+    expect(sumH / 10).toBeLessThan(0.65);
+    expect(sumH / 10).toBeLessThan(sumN / 10); // 難易度順序
+  }, 60000);
 });
 
 describe("モードと記録キー", () => {
