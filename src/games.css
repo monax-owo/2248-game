@@ -180,7 +180,9 @@
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 50%;
+  /* 丸いバッジにすると盤面に残る円形要素が末端ライト以外にも出てしまう
+     ため、角丸の四角にする（丸が残るのは末端ライトだけに統一） */
+  border-radius: 30%;
   padding: 4%;
   box-sizing: border-box;
   pointer-events: none;
