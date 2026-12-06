@@ -107,7 +107,7 @@
   .circuit-tile-inner { transition: none; }
 }
 .circuit-tile svg { display: block; width: 100%; height: 100%; }
-/* 導線は通電しても光らない（常に一色）。光るのはライトだけ（末端は丸、L字・T字はその形） */
+/* 点灯は3段階: 末端の丸ライト＝はっきり発光／通電した線＝薄く／未通電＝無発光 */
 .circuit-tile .wire-under {
   stroke: transparent;
   fill: none;
@@ -120,6 +120,17 @@
   opacity: 0.55;
 }
 .circuit-tile .node { fill: var(--ink-soft); opacity: 0.55; }
+/* 通電した線は「薄く」だけ光る: ほんのり色づき＋弱いシャドウに留め、
+   はっきり光る丸ライトと同格に見えないようにする */
+.circuit-tile.on .wire {
+  stroke: color-mix(in srgb, var(--accent) 55%, var(--ink-soft));
+  opacity: 0.85;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 40%, transparent));
+}
+.circuit-tile.on .node {
+  fill: color-mix(in srgb, var(--accent) 55%, var(--ink-soft));
+  opacity: 0.85;
+}
 /* ライト（丸マーカー）: 未点灯は輪郭だけ、点灯時は色＋発光 */
 .circuit-tile .light-dot {
   fill: var(--surface);
@@ -142,10 +153,11 @@
   opacity: 0.3;
 }
 .circuit-tile.lit .light-shape {
-  stroke: var(--accent);
-  opacity: 1;
-  /* 丸より長いパスなので、発光は丸（.light-dot）より弱めて形が潰れないようにする */
-  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 6px var(--accent));
+  /* 形状パスも「線」扱い: 通電した導線と同じ薄さ（ほんのり色づき＋弱いシャドウ）に留める。
+     はっきり光るのは末端の丸ライトだけ */
+  stroke: color-mix(in srgb, var(--accent) 55%, var(--ink-soft));
+  opacity: 0.9;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 40%, transparent));
 }
 /* 電源マス: 発光はさせず、電源と分かる静的な見た目（オレンジの丸＋輪）だけ */
 .circuit-tile .core { fill: var(--circuit-source); }
