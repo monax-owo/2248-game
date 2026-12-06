@@ -87,7 +87,7 @@ export default function Circuit() {
   const [options, setOptions] = createSignal<CircuitOptions>(
     { ...DEFAULT_CIRCUIT_OPTIONS, ...loadRecord<CircuitOptions>("circuit", "options", DEFAULT_CIRCUIT_OPTIONS) }
   );
-  const initialPuzzle = createPuzzle(size());
+  const initialPuzzle = createPuzzle(size(), Math.random, false, { ltLights: options().ltLights });
   const [puzzle, setPuzzle] = createSignal<CircuitPuzzle>(initialPuzzle);
   const [initialMinMoves, setInitialMinMoves] = createSignal(minMovesToSolve(initialPuzzle));
   const [moves, setMoves] = createSignal(0);
@@ -132,6 +132,7 @@ export default function Circuit() {
     const r = CIRCUIT_RULES[ruleIndex].id;
     const next = createPuzzle(sz, Math.random, w, {
       lockCount: r === "lock" ? lockTileCount(sz) : 0,
+      ltLights: options().ltLights,
     });
     const mm = minMovesToSolve(next);
     setPuzzle(next);
@@ -385,6 +386,20 @@ export default function Circuit() {
                 aria-label="タイマー表示"
                 checked={options().showTimer}
                 onChange={(e) => updateOption({ showTimer: e.currentTarget.checked })}
+              />
+            </label>
+          </div>
+          <div class="setting">
+            <div class="meta">
+              <div class="name">L字・T字ライト</div>
+              <div class="desc">ON にすると角（L字）や分岐（T字）のタイルにもライトが付きます。OFF では末端の丸ライトのみになります。新しいパズルから適用されます。</div>
+            </div>
+            <label class="switch">
+              <input
+                type="checkbox"
+                aria-label="L字・T字ライト"
+                checked={options().ltLights}
+                onChange={(e) => updateOption({ ltLights: e.currentTarget.checked })}
               />
             </label>
           </div>

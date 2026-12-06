@@ -129,18 +129,22 @@ export function generateNetwork(size: number, rng: Rng = Math.random, wrap = fal
 
 /* ライト割り当て: 末端（次数1）と分岐（次数3・4）は常にライト。
    角（次数2の L字）は盤面サイズで決まる確率でライトにする
-   （大きい盤面ほど密度が上がる）。直線（次数2）はライトにしない */
+   （大きい盤面ほど密度が上がる）。直線（次数2）はライトにしない。
+   ltLights が false のときは L字・T字（分岐・十字含む）にはライトを
+   付けず、末端の丸ライトのみにする（オプション「L字・T字ライト」OFF） */
 export function cornerLightProbability(size: number): number {
   if (size <= 5) return 0.2;
   if (size <= 7) return 0.3;
   return 0.4;
 }
 
-export function assignLights(base: number[], size: number, rng: Rng = Math.random): boolean[] {
+export function assignLights(base: number[], size: number, rng: Rng = Math.random, ltLights = true): boolean[] {
   const pCorner = cornerLightProbability(size);
   return base.map((m) => {
     const pc = popcount(m);
-    if (pc === 1 || pc >= 3) return true;
+    if (pc === 1) return true;
+    if (!ltLights) return false;
+    if (pc >= 3) return true;
     if (pc === 2 && !isStraightMask(m)) return rng() < pCorner;
     return false;
   });
@@ -159,6 +163,9 @@ export interface CircuitPuzzle {
 export interface CreatePuzzleOptions {
   /* ロックタイル数（0 = ロックなし）。ロックは回転0で固定する */
   lockCount?: number;
+  /* L字・T字ライト（分岐・十字・角のライト）。false で末端のみ。
+     省略時は true（従来動作） */
+  ltLights?: boolean;
 }
 
 /* ロックタイル数の標準値: 全タイルの約12% */
@@ -180,7 +187,7 @@ export function createPuzzle(
   }
   const source = leaves[Math.floor(rng() * leaves.length)];
   const rot = base.map(() => Math.floor(rng() * 4));
-  const lights = assignLights(base, size, rng);
+  const lights = assignLights(base, size, rng, opts.ltLights ?? true);
   const locked = new Array<boolean>(base.length).fill(false);
   const puzzle: CircuitPuzzle = { base, rot, source, lights, locked };
   /* 偶然そろってしまったら1つずらす */
@@ -375,9 +382,13 @@ export function isMovesExceeded(moves: number, limit: number): boolean {
 export interface CircuitOptions {
   showTimer: boolean;
   animateRotation: boolean;
+  /* L字・T字ライト（分岐・十字・角にもライトを付ける）。生成に効く設定で、
+     次に生成するパズルから適用される */
+  ltLights: boolean;
 }
 
 export const DEFAULT_CIRCUIT_OPTIONS: CircuitOptions = {
   showTimer: true,
   animateRotation: true,
+  ltLights: true,
 };

@@ -329,6 +329,45 @@ describe("ライト割り当て（L字・T字ライト）", () => {
     expect(lights[4]).toBe(false);
     expect(typeof lights[5]).toBe("boolean");
   });
+  it("assignLights は ltLights=false で末端（次数1）のみライトになる", () => {
+    const base = [1, 5, 7, 15, 10, 3]; // 葉, 直線, T, 十字, 直線, 角
+    const lights = assignLights(base, 5, mulberry32(1), false);
+    expect(lights).toEqual([true, false, false, false, false, false]);
+  });
+  it("createPuzzle は ltLights=false で末端以外にライトを付けない（各難易度×通常/ラップ）", () => {
+    for (const wrap of [false, true]) {
+      for (const size of [5, 7, 9]) {
+        const rng = mulberry32(size * 77 + (wrap ? 5 : 0));
+        for (let t = 0; t < 50; t++) {
+          const p = createPuzzle(size, rng, wrap, { ltLights: false });
+          const lights = p.lights!;
+          for (let i = 0; i < lights.length; i++) {
+            if (lights[i]) expect(popcount(p.base[i])).toBe(1);
+          }
+          // 進捗カウントは末端ライトのみを数え、正解配置では全点灯する
+          const solved = evaluate(size, { ...p, rot: p.rot.map(() => 0) }, wrap);
+          expect(solved.solved).toBe(true);
+          expect(solved.totalLights).toBeGreaterThan(0);
+          expect(solved.litLights).toBe(solved.totalLights);
+        }
+      }
+    }
+  });
+  it("createPuzzle は ltLights=true（省略時含む）で分岐・角にもライトが付く", () => {
+    for (const wrap of [false, true]) {
+      for (const size of [5, 7, 9]) {
+        const rng = mulberry32(size * 99 + (wrap ? 11 : 0));
+        let branchLit = 0;
+        for (let t = 0; t < 50; t++) {
+          const p = createPuzzle(size, rng, wrap, { ltLights: true });
+          p.lights!.forEach((on, i) => {
+            if (on && popcount(p.base[i]) >= 3) branchLit++;
+          });
+        }
+        expect(branchLit).toBeGreaterThan(0);
+      }
+    }
+  });
 });
 
 describe("ルールバリアント: 可解性とロックタイル", () => {
