@@ -1,8 +1,8 @@
 // Circuit ゲーム画面（ルート: /circuit）
 // タイルをタップで90°回転させ、電源から全タイルに通電し、
 // 余った端子が無ければクリア。ロジックは src/games/circuit.ts。
-// 表示: 通電しても導線は光らず、ライトだけが点灯する（末端は丸、
-// L字・T字ライトはその形が光る）。電源マスも発光はしない。
+// 表示: 点灯は3段階（末端の丸ライト＝はっきり発光／通電した線＝薄く／
+// 未通電＝無発光）。線の光は形状によらず .wire に統一する。電源マスは発光しない。
 import { createSignal, createMemo, For, Show, onCleanup } from "solid-js";
 import { url } from "../link.js";
 import {
@@ -17,9 +17,10 @@ const EDGE: Record<number, [number, number]> = { 0: [50, 2], 1: [98, 50], 2: [50
 
 /* タイル1枚のSVG文字列（回転0の向きで描き、回転はCSS transformで表す。
    元実装と同じく文字列で組み立て、innerHTML で差し込む）。
-   ライトタイルの点灯表示はタイルの形に合わせる: 末端（端子1つ）は
-   丸マーカー（.light-dot）、L字・T字など端子2つ以上は導線と同じ形の
-   パス（.light-shape）を重ね、その形自体が光る */
+   ライトタイルの表示: 末端（端子1つ）は丸マーカー（.light-dot）が点灯する。
+   L字・T字など端子2つ以上は導線と同じ形のパス（.light-shape）を重ねるが、
+   それは未点灯時の形判別用で、点灯時の光は .wire 側に一本化する
+   （games.css の .lit .light-shape 参照） */
 function tileSvgString(mask: number, isSource: boolean, isLight: boolean): string {
   const dirs: number[] = [];
   for (let d = 0; d < 4; d++) if (mask & (1 << d)) dirs.push(d);
