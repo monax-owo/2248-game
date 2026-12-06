@@ -1,20 +1,23 @@
 // Circuit ゲーム画面（ルート: /circuit）
 // タイルをタップで90°回転させ、電源から全タイルに通電し、
 // 余った端子が無ければクリア。ロジックは src/games/circuit.ts。
-import { createSignal, createMemo, For, Show } from "solid-js";
+// 表示: 通電しても導線は光らず、ライト（丸マーカー）だけが点灯する。
+import { createSignal, createMemo, For, Show, onCleanup } from "solid-js";
 import { url } from "../link.js";
 import {
-  CIRCUIT_DIFFICULTIES, CIRCUIT_MODES, circuitStatsKey, createPuzzle, evaluate,
-  emptySizeStats, tapRotationKeyframes,
+  CIRCUIT_DIFFICULTIES, CIRCUIT_MODES, CIRCUIT_RULES, circuitRuleStatsKey, createPuzzle,
+  evaluate, emptySizeStats, tapRotationKeyframes, lockTileCount, minMovesToSolve,
+  timeLimitSeconds, moveLimitFor, isTimeUp, isMovesExceeded, DEFAULT_CIRCUIT_OPTIONS,
 } from "../games/circuit.js";
-import type { CircuitPuzzle, CircuitStats } from "../games/circuit.js";
+import type { CircuitPuzzle, CircuitStats, CircuitRuleId, CircuitOptions } from "../games/circuit.js";
 import { loadRecord, saveRecord } from "../games/records.js";
 
 const EDGE: Record<number, [number, number]> = { 0: [50, 2], 1: [98, 50], 2: [50, 98], 3: [2, 50] };
 
 /* タイル1枚のSVG文字列（回転0の向きで描き、回転はCSS transformで表す。
-   元実装と同じく文字列で組み立て、innerHTML で差し込む） */
-function tileSvgString(mask: number, isSource: boolean): string {
+   元実装と同じく文字列で組み立て、innerHTML で差し込む）。
+   ライトタイルには導線の上に丸マーカー（.light-dot）を重ねる */
+function tileSvgString(mask: number, isSource: boolean, isLight: boolean): string {
   const dirs: number[] = [];
   for (let d = 0; d < 4; d++) if (mask & (1 << d)) dirs.push(d);
   const isCurve =
@@ -35,7 +38,10 @@ function tileSvgString(mask: number, isSource: boolean): string {
         '<path class="wire-under" d="' + dd + '" stroke-width="17"/>' +
         '<path class="wire" d="' + dd + '" stroke-width="9"/>';
     });
-    paths += '<circle class="node" cx="50" cy="50" r="7.5"/>';
+    if (!isLight) paths += '<circle class="node" cx="50" cy="50" r="7.5"/>';
+  }
+  if (isLight) {
+    paths += '<circle class="light-dot" cx="50" cy="50" r="11"/>';
   }
   if (isSource) {
     paths +=
@@ -66,21 +72,51 @@ function animateRotation(inner: HTMLElement, fromRot: number): void {
   anim.finished.then(restore, restore);
 }
 
+function formatTime(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+
 export default function Circuit() {
   const [diffIdx, setDiffIdx] = createSignal(1); // ふつう 7×7
   const [modeIdx, setModeIdx] = createSignal(0); // 通常
+  const [ruleIdx, setRuleIdx] = createSignal(0); // 通常ルール
   const size = () => CIRCUIT_DIFFICULTIES[diffIdx()].size;
   const wrap = () => CIRCUIT_MODES[modeIdx()].wrap;
-  const [puzzle, setPuzzle] = createSignal<CircuitPuzzle>(createPuzzle(size()));
+  const rule = (): CircuitRuleId => CIRCUIT_RULES[ruleIdx()].id;
+  const [options, setOptions] = createSignal<CircuitOptions>(
+    { ...DEFAULT_CIRCUIT_OPTIONS, ...loadRecord<CircuitOptions>("circuit", "options", DEFAULT_CIRCUIT_OPTIONS) }
+  );
+  const initialPuzzle = createPuzzle(size());
+  const [puzzle, setPuzzle] = createSignal<CircuitPuzzle>(initialPuzzle);
+  const [initialMinMoves, setInitialMinMoves] = createSignal(minMovesToSolve(initialPuzzle));
   const [moves, setMoves] = createSignal(0);
+  const [elapsed, setElapsed] = createSignal(0); // 経過秒
+  const [failed, setFailed] = createSignal<null | "time" | "moves">(null);
   const [stats, setStats] = createSignal<CircuitStats>(
     loadRecord<CircuitStats>("circuit", "stats", {})
   );
+  let startAt = Date.now();
   const ev = createMemo(() => evaluate(size(), puzzle(), wrap()));
-  const sizeStats = () => stats()[circuitStatsKey(size(), wrap())] ?? emptySizeStats();
+  const statsKey = () => circuitRuleStatsKey(size(), wrap(), rule());
+  const sizeStats = () => stats()[statsKey()] ?? emptySizeStats();
+  const moveLimit = () => (rule() === "moves" ? moveLimitFor(initialMinMoves()) : null);
+  const timeLimit = () => (rule() === "time" ? timeLimitSeconds(size()) : null);
+  const showTimeStat = () => options().showTimer || rule() === "time";
 
-  function recordPlayFor(sz: number, w: boolean): void {
-    const key = circuitStatsKey(sz, w);
+  /* タイマー: 500ms ごとに経過秒を更新する。タイムアタックでは
+     制限到達で失敗にする（判定にはローカル値を使う） */
+  const timerId = setInterval(() => {
+    if (ev().solved || failed()) return;
+    const sec = Math.floor((Date.now() - startAt) / 1000);
+    setElapsed(sec);
+    const limit = timeLimit();
+    if (limit != null && isTimeUp(sec, limit)) setFailed("time");
+  }, 500);
+  onCleanup(() => clearInterval(timerId));
+
+  function recordPlayFor(sz: number, w: boolean, r: CircuitRuleId): void {
+    const key = circuitRuleStatsKey(sz, w, r);
     const all = { ...stats() };
     const s = { ...(all[key] ?? emptySizeStats()) };
     s.plays += 1;
@@ -88,48 +124,82 @@ export default function Circuit() {
     setStats(all);
     saveRecord("circuit", "stats", all);
   }
-  recordPlayFor(size(), wrap()); // 初回パズル分
+  recordPlayFor(size(), wrap(), rule()); // 初回パズル分
 
-  function regenerate(diffIndex: number, modeIndex: number): void {
+  function regenerate(diffIndex: number, modeIndex: number, ruleIndex: number): void {
     const sz = CIRCUIT_DIFFICULTIES[diffIndex].size;
     const w = CIRCUIT_MODES[modeIndex].wrap;
-    setPuzzle(createPuzzle(sz, Math.random, w));
+    const r = CIRCUIT_RULES[ruleIndex].id;
+    const next = createPuzzle(sz, Math.random, w, {
+      lockCount: r === "lock" ? lockTileCount(sz) : 0,
+    });
+    const mm = minMovesToSolve(next);
+    setPuzzle(next);
+    setInitialMinMoves(mm);
     setMoves(0);
-    recordPlayFor(sz, w);
+    setElapsed(0);
+    setFailed(null);
+    startAt = Date.now();
+    recordPlayFor(sz, w, r);
   }
 
   function newPuzzle(idx: number): void {
     setDiffIdx(idx);
-    regenerate(idx, modeIdx());
+    regenerate(idx, modeIdx(), ruleIdx());
   }
 
   function changeMode(idx: number): void {
     setModeIdx(idx);
-    regenerate(diffIdx(), idx);
+    regenerate(diffIdx(), idx, ruleIdx());
+  }
+
+  function changeRule(idx: number): void {
+    setRuleIdx(idx);
+    regenerate(diffIdx(), modeIdx(), idx);
+  }
+
+  function updateOption(patch: Partial<CircuitOptions>): void {
+    const next = { ...options(), ...patch };
+    setOptions(next);
+    saveRecord("circuit", "options", next);
   }
 
   function rotateTile(i: number, e: MouseEvent): void {
-    if (ev().solved) return;
+    if (ev().solved || failed()) return;
     const p = puzzle();
+    if (p.locked?.[i]) return; // ロックタイルは回転不可
     const inner = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(".circuit-tile-inner");
-    if (inner) animateRotation(inner, p.rot[i]);
+    if (inner && options().animateRotation) animateRotation(inner, p.rot[i]);
     const rot = p.rot.slice();
     rot[i] = (rot[i] + 1) % 4;
-    const next: CircuitPuzzle = { base: p.base, rot, source: p.source };
+    const next: CircuitPuzzle = { ...p, rot };
     setPuzzle(next);
     const m = moves() + 1;
     setMoves(m);
     if (evaluate(size(), next, wrap()).solved) {
-      const key = circuitStatsKey(size(), wrap());
+      const sec = Math.floor((Date.now() - startAt) / 1000);
+      setElapsed(sec);
+      const key = statsKey();
       const all = { ...stats() };
       const s = { ...(all[key] ?? emptySizeStats()) };
       s.clears += 1;
-      if (s.best == null || m < s.best) s.best = m;
+      /* ベスト: タイムアタックはクリアタイム（秒）、他ルールは手数 */
+      const value = rule() === "time" ? sec : m;
+      if (s.best == null || value < s.best) s.best = value;
       all[key] = s;
       setStats(all);
       saveRecord("circuit", "stats", all);
+    } else if (rule() === "moves") {
+      const limit = moveLimit();
+      if (limit != null && isMovesExceeded(m, limit)) setFailed("moves");
     }
   }
+
+  const bestText = () => {
+    const b = sizeStats().best;
+    if (b == null) return "―";
+    return rule() === "time" ? formatTime(b) : b + " 手";
+  };
 
   return (
     <main class="page">
@@ -143,7 +213,7 @@ export default function Circuit() {
       </nav>
 
       <p class="settings-note">
-        タイルをタップすると90°回転します。電源（オレンジの丸）からすべてのタイルに電気を通し、余った端子が無い状態にそろえればクリアです。
+        タイルをタップすると90°回転します。電源（オレンジの丸）から電気が届いたタイルのライト（丸）が点灯します。全タイルに通電し、余った端子が無い状態にそろえればクリアです。
       </p>
 
       <div class="toolbar">
@@ -175,6 +245,20 @@ export default function Circuit() {
             )}
           </For>
         </div>
+        <div class="seg" role="group" aria-label="ルール">
+          <For each={CIRCUIT_RULES}>
+            {(r, i) => (
+              <button
+                type="button"
+                data-rule={r.id}
+                aria-pressed={ruleIdx() === i() ? "true" : "false"}
+                onClick={() => { if (ruleIdx() !== i()) changeRule(i()); }}
+              >
+                {r.label}
+              </button>
+            )}
+          </For>
+        </div>
         <button class="btn btn--primary" type="button" onClick={() => newPuzzle(diffIdx())}>
           新しいパズル
         </button>
@@ -185,13 +269,43 @@ export default function Circuit() {
           ラップモード: 盤面の上下左右の縁が繋がっています。右端の端子は左端のタイルと、上の端子は下のタイルと接続します。
         </p>
       </Show>
+      <Show when={rule() === "time"}>
+        <p class="settings-note">
+          タイムアタック: 制限時間 {formatTime(timeLimitSeconds(size()))} 以内にクリアしてください。残り時間は下のステータスに表示されます。
+        </p>
+      </Show>
+      <Show when={rule() === "moves"}>
+        <p class="settings-note">
+          手数制限: このパズルの上限は {moveLimit()} 手です（最短手数 {initialMinMoves()} 手＋余裕分）。残り手数は下のステータスに表示されます。
+        </p>
+      </Show>
+      <Show when={rule() === "lock"}>
+        <p class="settings-note">
+          ロックタイル: 鍵マークのタイルは正解の向きで固定され、回転できません。
+        </p>
+      </Show>
 
       <section class="stats cols-4" aria-label="記録">
-        <div class="stat"><div class="label">手数</div><div class="value">{moves()}</div></div>
+        <div class="stat">
+          <div class="label">{rule() === "moves" ? "手数（残り " + Math.max(0, (moveLimit() ?? 0) - moves()) + "）" : "手数"}</div>
+          <div class="value">{rule() === "moves" ? moves() + " / " + moveLimit() : moves()}</div>
+        </div>
         <div class="stat"><div class="label">通電</div><div class="value">{ev().poweredCount} / {size() * size()}</div></div>
-        <div class="stat"><div class="label">ベスト</div><div class="value">{sizeStats().best == null ? "―" : sizeStats().best + " 手"}</div></div>
-        <div class="stat"><div class="label">クリア</div><div class="value">{sizeStats().clears} 回</div></div>
+        <div class="stat"><div class="label">ベスト</div><div class="value">{bestText()}</div></div>
+        <Show
+          when={showTimeStat()}
+          fallback={<div class="stat"><div class="label">クリア</div><div class="value">{sizeStats().clears} 回</div></div>}
+        >
+          <div class="stat">
+            <div class="label">{rule() === "time" ? "残り時間" : "時間"}</div>
+            <div class="value">{rule() === "time" ? formatTime(Math.max(0, (timeLimit() ?? 0) - elapsed())) : formatTime(elapsed())}</div>
+          </div>
+        </Show>
       </section>
+
+      <p class="circuit-progress" aria-label="ライト点灯数">
+        {ev().litLights} / {ev().totalLights} lit
+      </p>
 
       <div class="board-frame">
         <div
@@ -202,25 +316,52 @@ export default function Circuit() {
             {(i) => (
               <button
                 type="button"
-                class={["circuit-tile", { on: ev().powered[i] }]}
-                aria-label={"タイル " + (i + 1)}
+                class={[
+                  "circuit-tile",
+                  {
+                    on: ev().powered[i],
+                    lit: !!(puzzle().lights?.[i] && ev().powered[i]),
+                    locked: !!puzzle().locked?.[i],
+                  },
+                ]}
+                aria-label={"タイル " + (i + 1) + (puzzle().locked?.[i] ? "（ロック）" : "")}
                 onClick={(e) => rotateTile(i, e)}
               >
                 <span
                   class="circuit-tile-inner"
                   style={{ transform: "rotate(" + puzzle().rot[i] * 90 + "deg)" }}
-                  innerHTML={tileSvgString(puzzle().base[i], puzzle().source === i)}
+                  innerHTML={tileSvgString(puzzle().base[i], puzzle().source === i, !!puzzle().lights?.[i])}
                 />
+                <Show when={puzzle().locked?.[i]}>
+                  <span class="circuit-lock" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="100%" height="100%">
+                      <path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 1 0-6 0v2z" />
+                    </svg>
+                  </span>
+                </Show>
               </button>
             )}
           </For>
         </div>
       </div>
 
+      <Show when={failed()}>
+        <div class="game-banner circuit-fail">
+          <div>
+            <div class="msg">{failed() === "time" ? "時間切れです" : "手数オーバーです"}</div>
+            <div class="sub">{failed() === "time" ? "制限時間内にクリアできませんでした。" : "上限の手数を超えました。"}もう一度挑戦できます。</div>
+          </div>
+          <div class="spacer" />
+          <button class="btn btn--primary" type="button" onClick={() => newPuzzle(diffIdx())}>
+            リトライ
+          </button>
+        </div>
+      </Show>
+
       <Show when={ev().solved}>
         <div class="game-banner">
           <div>
-            <div class="msg">クリア！ {moves()} 手で全配線に通電しました。</div>
+            <div class="msg">クリア！ {moves()} 手・{formatTime(elapsed())} で全配線に通電しました。</div>
             <div class="sub">記録はこのブラウザに保存されます。</div>
           </div>
           <div class="spacer" />
@@ -231,13 +372,48 @@ export default function Circuit() {
       </Show>
 
       <details class="panel">
+        <summary>オプション <span class="chev">▼</span></summary>
+        <div class="body">
+          <div class="setting">
+            <div class="meta">
+              <div class="name">タイマー表示</div>
+              <div class="desc">経過時間をステータスに表示します（タイムアタックでは常に表示）。</div>
+            </div>
+            <label class="switch">
+              <input
+                type="checkbox"
+                aria-label="タイマー表示"
+                checked={options().showTimer}
+                onChange={(e) => updateOption({ showTimer: e.currentTarget.checked })}
+              />
+            </label>
+          </div>
+          <div class="setting">
+            <div class="meta">
+              <div class="name">回転アニメーション</div>
+              <div class="desc">OFF にするとタイルがアニメーションなしで即座に回転します。</div>
+            </div>
+            <label class="switch">
+              <input
+                type="checkbox"
+                aria-label="回転アニメーション"
+                checked={options().animateRotation}
+                onChange={(e) => updateOption({ animateRotation: e.currentTarget.checked })}
+              />
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <details class="panel">
         <summary>遊び方 <span class="chev">▼</span></summary>
         <div class="body">
           <p>タイルをタップするたびに、時計回りに90°回転します。</p>
-          <p>配線同士が正しく向き合うと電気が流れ、タイルが灯ります。</p>
-          <p>全タイルが灯り、どこにも余った端子が無ければクリアです。</p>
+          <p>配線同士が正しく向き合うと電気が流れ、そのタイルのライト（丸）が点灯します。導線自体は光りません。</p>
+          <p>全タイルが通電し、どこにも余った端子が無ければクリアです。</p>
           <p>パズルは必ず解ける形で生成されます。</p>
           <p>ラップモードでは盤面の上下左右の縁が繋がり、端の端子は反対側のタイルと接続します。記録はモードごとに別々に残ります。</p>
+          <p>ルールは通常・タイムアタック・手数制限・ロックタイルから選べます。記録はルールごとに別々に残ります。</p>
         </div>
       </details>
     </main>
